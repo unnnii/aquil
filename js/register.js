@@ -535,6 +535,19 @@
         return;
       }
 
+      var refused = null;
+      batch.participants.some(function (p) {
+        var picked = bySlug[p.event];
+        if (picked && (picked.closed || picked.disabled)) { refused = picked; return true; }
+        return false;
+      });
+      if (refused) {
+        showError(form, refused.spot
+          ? refused.label + ' takes spot registration only. Enter at the venue.'
+          : 'Entries for ' + refused.label + ' have closed.');
+        return;
+      }
+
       var groupLabel = LABELS[batch.batch_group] || batch.batch_group;
       var count = batch.participants.length;
       send('batch_entries', form, batch,

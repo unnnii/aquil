@@ -21,6 +21,9 @@ window.AQUIL_SUPABASE = {
  * dropdown marks it and js/register.js rejects it at submit. Existing rows
  * are untouched.
  *
+ * spot: true means entered at the venue, not on a form. disabled: true rides
+ * along so the forms stop offering it; the notice on register.html names it.
+ *
  * minPlayers is the minimum number of players a team event needs. The
  * captain is a contact, not an automatic player: only the listed members
  * count. js/register.js and the team_entries_min_players constraint both
@@ -29,9 +32,9 @@ window.AQUIL_EVENTS = [
   { slug: 'table-tennis',     label: 'Table Tennis',      kind: 'individual' },
   { slug: 'carroms',          label: 'Carroms',           kind: 'team', minPlayers: 2 },
   { slug: 'chess',            label: 'Chess',             kind: 'individual' },
-  { slug: 'arm-wrestling',    label: 'Arm Wrestling',     kind: 'individual', disabled: true },
-  { slug: 'penalty-shootout', label: 'Penalty Shootout',  kind: 'individual' },
-  { slug: 'throw-in-girls',   label: 'Throw In (Girls)',  kind: 'individual', disabled: true },
+  { slug: 'arm-wrestling',    label: 'Arm Wrestling',     kind: 'individual', disabled: true, spot: true },
+  { slug: 'penalty-shootout', label: 'Penalty Shootout',  kind: 'individual', disabled: true, spot: true },
+  { slug: 'throw-in-girls',   label: 'Throw In (Girls)',  kind: 'individual', disabled: true, spot: true },
   { slug: 'badminton-boys',   label: 'Badminton (Boys)',  kind: 'team', minPlayers: 2, closed: true },
   { slug: 'badminton-girls',  label: 'Badminton (Girls)', kind: 'team', minPlayers: 2, closed: true },
   { slug: 'football-7s',      label: 'Football 7-a-side', kind: 'team', minPlayers: 10 },
