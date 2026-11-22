@@ -37,7 +37,7 @@
   } catch (e) {
     preset = null;
   }
-  if (preset && !bySlug[preset]) { preset = null; }
+  if (preset && (!bySlug[preset] || bySlug[preset].closed)) { preset = null; }
 
   function api(path) { return cfg.url + '/rest/v1/' + path; }
 
@@ -474,6 +474,13 @@
         var team = teamPayload(form);
         if (!team.event) {
           showError(form, 'Choose an event.');
+          form.elements['event'].focus();
+          return;
+        }
+
+        var picked = bySlug[team.event];
+        if (picked && picked.closed) {
+          showError(form, 'Entries for ' + picked.label + ' have closed.');
           form.elements['event'].focus();
           return;
         }

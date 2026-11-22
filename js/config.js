@@ -17,6 +17,10 @@ window.AQUIL_SUPABASE = {
  * disabled: true hides an event from every page without deleting its code.
  * Set it back to false to bring the event back — no migration needed.
  *
+ * closed: true keeps the event listed but refuses new entries. The form's
+ * dropdown marks it and js/register.js rejects it at submit. Existing rows
+ * are untouched.
+ *
  * minPlayers is the minimum number of players a team event needs. The
  * captain is a contact, not an automatic player: only the listed members
  * count. js/register.js and the team_entries_min_players constraint both
@@ -28,8 +32,8 @@ window.AQUIL_EVENTS = [
   { slug: 'arm-wrestling',    label: 'Arm Wrestling',     kind: 'individual', disabled: true },
   { slug: 'penalty-shootout', label: 'Penalty Shootout',  kind: 'individual' },
   { slug: 'throw-in-girls',   label: 'Throw In (Girls)',  kind: 'individual', disabled: true },
-  { slug: 'badminton-boys',   label: 'Badminton (Boys)',  kind: 'team', minPlayers: 2 },
-  { slug: 'badminton-girls',  label: 'Badminton (Girls)', kind: 'team', minPlayers: 2 },
+  { slug: 'badminton-boys',   label: 'Badminton (Boys)',  kind: 'team', minPlayers: 2, closed: true },
+  { slug: 'badminton-girls',  label: 'Badminton (Girls)', kind: 'team', minPlayers: 2, closed: true },
   { slug: 'football-7s',      label: 'Football 7-a-side', kind: 'team', minPlayers: 10 },
   { slug: 'basketball-3s',    label: 'Basketball 3x3',    kind: 'team', minPlayers: 3 }
 ];
