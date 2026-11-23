@@ -42,12 +42,17 @@ machine and are **not** in the repo.
 labelled "(unsplit)", purely so entries collected before 23 Nov still read
 properly in the console and CSV. No form offers them.
 
-**The split is not live until the database knows the new slugs.** The live
-`team_entries.event` CHECK and `batch_participants_valid()` still list only
-`carroms` and `table-tennis`, so the four new options are refused with a 400
-until the SQL below is run in Supabase. It has **not** been run: this machine
-has no Supabase MCP, CLI or token — the one in the old HANDOFF belonged to
-another machine.
+**The split is live.** On 23 Nov 2026 the `team_entries.event` CHECK and
+`batch_participants_valid()` were widened through the Supabase Management API and
+verified end to end: anon-key inserts for `carroms-boys` and `table-tennis-boys`
+returned 201 and were deleted again, while `carroms-mixed` was refused with
+`23514`. The SQL below is what ran, kept for the record.
+
+The OAuth MCP route never completed here — the browser callback did not reach
+`127.0.0.1` — so the work used a **Supabase personal access token** at
+`~/.config/supabase/token` (mode 600, full Management API). It is not in the
+repo. Rotate it when done, as with the GitHub PAT. `~/.config/opencode/opencode.json`
+now holds the Supabase MCP server config, unauthenticated.
 
 ```sql
 alter table public.team_entries drop constraint if exists team_entries_event_check;
@@ -140,7 +145,8 @@ move to 26–27 should drag registration with it.
 9. `01fe7e9d` — **gender split.** `table-tennis` → `-boys`/`-girls` (batch
    form), `carroms` → `-boys`/`-girls` (team form, two options). Old slugs stay
    as disabled "(unsplit)" entries. `supabase/schema.sql` widened to match.
-   Config stamp moved to `?v=20261123b`. **Live database not migrated yet.**
+   Config stamp moved to `?v=20261123b`. Live database migrated and verified
+   the same day.
 10. *(this commit)* — **docs.** README and this file describe the split and
     carry the SQL still to run.
 
