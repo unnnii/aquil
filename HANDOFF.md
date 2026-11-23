@@ -147,8 +147,11 @@ move to 26–27 should drag registration with it.
    as disabled "(unsplit)" entries. `supabase/schema.sql` widened to match.
    Config stamp moved to `?v=20261123b`. Live database migrated and verified
    the same day.
-10. *(this commit)* — **docs.** README and this file describe the split and
-    carry the SQL still to run.
+10. `19958d76` — **docs and migration note.** README and this file recorded the
+    live migration and how it was run.
+11. `284e1e16` — **points tables split.** `index.html` and `events.html` list
+    Table Tennis and Carroms as boys/girls pairs, same points as before.
+12. *(this commit)* — **docs.** README and this file follow the table change.
 
 ## Gotchas
 
