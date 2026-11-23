@@ -24,7 +24,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Area | State | Notes |
 | --- | --- | --- |
 | Page structure | Done | 7 pages plus a 404 and an unlisted admin console |
-| Event list | Done | nine events in the rulebook. Badminton's two routes are closed; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
+| Event list | Done | nine events in the rulebook. Badminton (Boys) is closed while the girls' route is open; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
 | Entry status | Live | `disabled`, `closed` and `spot` decide what each form offers, and both forms re-check the flag at submit |
 | Points table | Done | all nine events on `index.html` and `events.html`, disabled ones included, as the fest's table does |
 | Design system | Done | Hallmark Sport theme, token-driven, responsive to 360px |
@@ -48,7 +48,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Penalty Shootout | `penalty-shootout` | Five kicks each, sudden death if level | — | **Spot** |
 | Carroms | `carroms` | Knockout, two boards side by side, 2 or more | Team | Open |
 | Badminton (Boys) | `badminton-boys` | Doubles knockout, best of three, 2 or more | Team | **Closed** |
-| Badminton (Girls) | `badminton-girls` | Doubles knockout, best of three, 2 or more | Team | **Closed** |
+| Badminton (Girls) | `badminton-girls` | Doubles knockout, best of three, 2 or more | Team | Open |
 | Football 7-a-side | `football-7s` | Groups then knockout, 10 or more | Team | Open |
 | Basketball 3x3 | `basketball-3s` | Groups then knockout, 3 or more | Team | Open |
 | Arm Wrestling | `arm-wrestling` | Weight-category knockout, best of three pulls | — | **Spot** |
@@ -57,7 +57,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 **Three flags, one place.** `js/config.js` decides what each form offers, and everything else follows it:
 
 - `disabled: true` keeps the event's code but drops it from every entry route. The points table still prints it.
-- `closed: true` keeps the event in the team form's dropdown, greyed out as "entries closed", and `js/register.js` refuses it at submit. Badminton uses this.
+- `closed: true` keeps the event in the team form's dropdown, greyed out as "entries closed", and `js/register.js` refuses it at submit. Badminton (Boys) uses this; the girls' event was closed and has reopened.
 - `spot: true` marks an event as entered at the venue. `disabled: true` rides along so the forms stop offering it, and `register.html` opens with a "Spot registration only" box naming it.
 
 Changing a flag is a one-line edit with no migration. Nothing is deleted: the slugs, the database values and any rows already collected stay in place.
@@ -81,7 +81,7 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
 | | Batch | Team |
 | --- | --- | --- |
 | Page | `register.html` | `register-team.html` |
-| Covers | Table tennis and chess. Arm wrestling, throw-in and penalty shootout are spot-registration only and named in the form's notice | Carroms, football 7-a-side, basketball 3x3. Badminton is listed but closed |
+| Covers | Table tennis and chess. Arm wrestling, throw-in and penalty shootout are spot-registration only and named in the form's notice | Carroms, badminton girls, football 7-a-side, basketball 3x3. Badminton (Boys) is listed but closed |
 | Who fills it in | one batch captain, on behalf of the batch | one team captain, on behalf of the team |
 | Submissions | one per batch, however many participants | one per team |
 | Extra data | the captain's group, then one row per participant with name, year, roll and event | the captain's class, year and group, then one row per member with name, course, year and roll |
@@ -263,6 +263,7 @@ requests here.
 
 ## History
 
+- **2026-11-23, badminton girls reopens.** `closed` came off `badminton-girls`: the option is selectable again and the hint under the select now names only the boys' event. The `config.js` stamp moved to `?v=20261123a`; `register.js` is unchanged at `20261122b`.
 - **2026-11-22, three events go spot-only.** Arm wrestling, throw-in and penalty shootout carry `spot: true` (with `disabled: true`, so no form offers them) and `register.html` opens with a "Spot registration only" notice naming the three and linking the rules page. The batch submit guard refuses a tampered row with "takes spot registration only". Script stamps moved to `?v=20261122b`.
 - **2026-11-22, badminton stops taking entries.** Both badminton routes carry `closed: true`. The team form keeps the two options visible but disabled, labelled "entries closed", with a hint under the select, and a new submit guard refuses them even on a hand-edited or stale page. The `?event=` preset ignores closed slugs too.
 - **2026-11-20, the team form says team captain.** "Captain", "Captain roll number", "Captain year" and "Captain's contact number" became "Team captain…". The prose still says "the captain", and the admin console's table headers are unchanged.

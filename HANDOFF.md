@@ -1,9 +1,10 @@
 # Handoff — 23 Nov 2026
 
-Written at the end of the session that closed badminton, sent three events to
-spot registration and moved the rulebook dates. `README.md` describes the site,
-its files and its decisions; `THEMES.md` describes the two palettes. This file
-describes **where things stand right now**.
+Written at the end of the session that moved the rulebook dates, closed
+badminton (boys) and reopened the girls' event, and sent three events to spot
+registration. `README.md` describes the site, its files and its decisions;
+`THEMES.md` describes the two palettes. This file describes **where things
+stand right now**.
 
 ## Where things live
 
@@ -13,7 +14,7 @@ describes **where things stand right now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | `8a042736`, assets at `?v=20261122b` (config/register) and `?v=20261119i` (css/site) |
+| Head when this was written | `87692073`, assets at `?v=20261123a` (config), `?v=20261122b` (register) and `?v=20261119i` (css/site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -30,7 +31,7 @@ machine and are **not** in the repo.
 | Football 7-a-side | `football-7s` | Team | Open |
 | Basketball 3x3 | `basketball-3s` | Team | Open |
 | Badminton (Boys) | `badminton-boys` | Team | **Closed** — `closed: true` |
-| Badminton (Girls) | `badminton-girls` | Team | **Closed** — `closed: true` |
+| Badminton (Girls) | `badminton-girls` | Team | Open — reopened 23 Nov |
 | Arm Wrestling | `arm-wrestling` | none | **Spot only** — `spot: true, disabled: true` |
 | Throw In (Girls) | `throw-in-girls` | none | **Spot only** — `spot: true, disabled: true` |
 | Penalty Shootout | `penalty-shootout` | none | **Spot only** — `spot: true, disabled: true` |
@@ -44,8 +45,8 @@ a tampered dropdown or a stale cached page is refused with the right wording.
 
 **This is a form-level lock, not a database one.** `batch_entries` still accepts
 `arm-wrestling`, `penalty-shootout` and `throw-in-girls` in
-`batch_participants_valid()`, and `team_entries` still accepts both badminton
-slugs. A direct POST with the public key would still land. Closing it properly
+`batch_participants_valid()`, and `team_entries` still accepts the badminton boys
+slug. A direct POST with the public key would still land. Closing it properly
 needs a trigger or a tightened anon policy in Supabase — not written yet.
 
 ## Dates in the rulebook
@@ -84,6 +85,12 @@ move to 26–27 should drag registration with it.
 5. `8a042736` — **three events spot-only.** `spot: true` plus `disabled: true`
    on arm wrestling, throw-in and penalty shootout; notice box at the top of the
    batch form; batch submit guard. Stamps moved to `?v=20261122b`.
+6. `87692073` — **docs caught up.** README and this file recorded the dates,
+   the closures and the no-clone workflow.
+7. `d5ff9a26` — **badminton girls reopened.** `closed` removed from
+   `badminton-girls`, its option selectable again, hint narrowed to the boys'
+   event. Config stamp moved to `?v=20261123a`.
+8. *(this commit)* — **docs follow.** README and this file record the reopening.
 
 ## Gotchas
 
