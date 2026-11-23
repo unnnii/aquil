@@ -24,7 +24,8 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Area | State | Notes |
 | --- | --- | --- |
 | Page structure | Done | 7 pages plus a 404 and an unlisted admin console |
-| Event list | Done | nine events in the rulebook, eight entry routes because badminton enters as boys and girls. Arm wrestling and throw-in are disabled in `js/config.js` with their code kept; both register on the spot |
+| Event list | Done | nine events in the rulebook. Badminton's two routes are closed; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
+| Entry status | Live | `disabled`, `closed` and `spot` decide what each form offers, and both forms re-check the flag at submit |
 | Points table | Done | all nine events on `index.html` and `events.html`, disabled ones included, as the fest's table does |
 | Design system | Done | Hallmark Sport theme, token-driven, responsive to 360px |
 | Colour modes | Done | **dark only.** No switch: the palette is the sponsorship deck's, and the glow behind every page is a fixed layer |
@@ -38,28 +39,34 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Eligibility | Intra-college | students of the host college only, checked by roll number and ID |
 | Analytics | None | deliberately. No cookies, nothing loaded from third parties except the font files |
 
-## The eight competitions
+## The nine competitions
 
 | Event | Slug | Format | Form | Status |
 | --- | --- | --- | --- | --- |
 | Table Tennis | `table-tennis` | Singles knockout, best of five games to 11 | Batch | Open |
 | Chess | `chess` | Knockout, 10 minutes each side | Batch | Open |
-| Penalty Shootout | `penalty-shootout` | Five kicks each, sudden death if level | Batch | Open |
+| Penalty Shootout | `penalty-shootout` | Five kicks each, sudden death if level | — | **Spot** |
 | Carroms | `carroms` | Knockout, two boards side by side, 2 or more | Team | Open |
-| Badminton (Boys) | `badminton-boys` | Doubles knockout, best of three, 2 or more | Team | Open |
-| Badminton (Girls) | `badminton-girls` | Doubles knockout, best of three, 2 or more | Team | Open |
+| Badminton (Boys) | `badminton-boys` | Doubles knockout, best of three, 2 or more | Team | **Closed** |
+| Badminton (Girls) | `badminton-girls` | Doubles knockout, best of three, 2 or more | Team | **Closed** |
 | Football 7-a-side | `football-7s` | Groups then knockout, 10 or more | Team | Open |
 | Basketball 3x3 | `basketball-3s` | Groups then knockout, 3 or more | Team | Open |
-| Arm Wrestling | `arm-wrestling` | Weight-category knockout, best of three pulls | Batch | **Disabled** |
-| Throw In (Girls) | `throw-in-girls` | Football throw-in for distance, girls only | Batch | **Disabled** |
+| Arm Wrestling | `arm-wrestling` | Weight-category knockout, best of three pulls | — | **Spot** |
+| Throw In (Girls) | `throw-in-girls` | Football throw-in for distance, girls only | — | **Spot** |
 
-Disabled means `disabled: true` in `js/config.js`: the event is hidden from every entry route, but its slug and its database values stay in place. The points table prints all nine events regardless of the flag. Flip it back to `false` and the event returns with no migration.
+**Three flags, one place.** `js/config.js` decides what each form offers, and everything else follows it:
+
+- `disabled: true` keeps the event's code but drops it from every entry route. The points table still prints it.
+- `closed: true` keeps the event in the team form's dropdown, greyed out as "entries closed", and `js/register.js` refuses it at submit. Badminton uses this.
+- `spot: true` marks an event as entered at the venue. `disabled: true` rides along so the forms stop offering it, and `register.html` opens with a "Spot registration only" box naming it.
+
+Changing a flag is a one-line edit with no migration. Nothing is deleted: the slugs, the database values and any rows already collected stay in place.
 
 **Minimums, not maximums.** A team event states the smallest squad it will accept, counted as the listed players. The captain is the team's contact, not an automatic player: if they play, they add themselves as a member. Basketball 3, football 10, badminton 2, carroms 2. There is no upper limit. `minPlayers` in `js/config.js` drives the browser check and `team_entries_min_players` enforces the same rule in Postgres.
 
 The entry list lives in **three** places and must stay in sync:
 
-1. `js/config.js`, `AQUIL_EVENTS`: slug, label, `kind`, plus `minPlayers` and `disabled`. This is the list every script reads; the forms, the admin filter and the admin stats are all built from it.
+1. `js/config.js`, `AQUIL_EVENTS`: slug, label, `kind`, plus `minPlayers`, `disabled`, `closed` and `spot`. This is the list every script reads; the forms, the admin filter and the admin stats are all built from it.
 2. `register-team.html`, the team event select (five events)
 3. `supabase/schema.sql`, the same slugs in CHECK constraints
 
@@ -74,11 +81,13 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
 | | Batch | Team |
 | --- | --- | --- |
 | Page | `register.html` | `register-team.html` |
-| Covers | Table tennis, chess, penalty shootout (arm wrestling and throw-in hidden) | Carroms, badminton boys, badminton girls, football 7-a-side, basketball 3x3 |
+| Covers | Table tennis and chess. Arm wrestling, throw-in and penalty shootout are spot-registration only and named in the form's notice | Carroms, football 7-a-side, basketball 3x3. Badminton is listed but closed |
 | Who fills it in | one batch captain, on behalf of the batch | one team captain, on behalf of the team |
 | Submissions | one per batch, however many participants | one per team |
 | Extra data | the captain's group, then one row per participant with name, year, roll and event | the captain's class, year and group, then one row per member with name, course, year and roll |
 | Cross-link | hero button to the team form | hero button to the batch form |
+
+**Closed and spot-only events are refused twice.** The controls stop offering them, and `js/register.js` re-checks `closed` and `disabled` at submit, so a hand-edited page or a page cached before the change cannot post one. The wording follows the flag: "Entries for Badminton (Boys) have closed." against "Arm Wrestling takes spot registration only. Enter at the venue."
 
 **Why batch captains, not individuals.** The individual events were previously self-service, one row per person ticking up to five sports. That produced duplicate people, mismatched roll numbers and no single contact for a batch. Now one captain owns the list, which matches how the college actually collects names and makes the desk check one call instead of thirty.
 
@@ -211,7 +220,7 @@ Both forms post straight to Supabase's REST API. There is no server of our own: 
 `admin.html` is unlisted: no page links to it and it is not in the sitemap. It is not security by obscurity either; the sign-in is checked in Postgres.
 
 - **Sign in** with the username and password stored in `admins`. Five wrong attempts lock that username for 15 minutes. The session token lives in `sessionStorage` and expires after 12 hours.
-- **Stats** across the top: batch entries, team entries, total, and a count for each of the eight active sports. For an individual sport the count is how many batch entries entered it, so a batch with two chess players counts once; for a team sport it is how many teams.
+- **Stats** across the top: batch entries, team entries, total, and a count for each active sport. Disabled events drop out of the sport picker and the stats, but their existing rows still appear in the unfiltered list. For an individual sport the count is how many batch entries entered it, so a batch with two chess players counts once; for a team sport it is how many teams.
 - **Filters:** free-text search over names, rolls, phones, group and participant text; a sport picker; and an entry-kind switch (Batch or Team). Picking a sport that only one kind can enter switches the kind for you.
 - **Table:** sortable columns, newest first. The Participants column prints one participant per line as name, roll, class, event. The Group column prints the group label, not the slug.
 - **Delete:** every row has a Delete button. It asks for confirmation, then calls `admin_delete_entry()`, which checks the session token before deleting. Deleting is how a mistake gets fixed now, because the public form refuses a roll number that already has an entry.
@@ -227,6 +236,23 @@ Editing files on `main` is the deploy: Pages rebuilds in about 30 seconds. To co
 
 If a page looks stale it is a cache, not a failed build; check the Pages build status in the repository settings first.
 
+### Working without a clone
+
+The last two sessions edited the site **without a local checkout**: the GitHub
+Contents API for a single file, the Git Data API (blob → tree → commit → ref) for
+an atomic multi-file commit. There is no working tree, so there is nothing to
+forget to push, and the commit is the deploy.
+
+A fine-grained token for `unnnii/aquil` needs **Contents: read and write** and
+**Metadata: read**. Keep it out of the repository: this site is public, and a
+token pasted into a chat should be treated as exposed and rotated afterwards.
+On the machine that did this work the token sat at `~/.config/gh-aquil/token`
+(mode 600) with a small helper at `~/.config/gh-aquil/ghrepo.py`; neither is in
+the repo, and another machine needs its own.
+
+If you do clone, commit straight to `main`. Content edits do not go through pull
+requests here.
+
 ## Testing a change
 
 1. Open the live page at 360px and at desktop width. Nothing may scroll sideways.
@@ -236,6 +262,11 @@ If a page looks stale it is a cache, not a failed build; check the Pages build s
 5. Confirm the entry tables are empty when handing over: `select count(*) from public.batch_entries; select count(*) from public.team_entries;`
 
 ## History
+
+- **2026-11-22, three events go spot-only.** Arm wrestling, throw-in and penalty shootout carry `spot: true` (with `disabled: true`, so no form offers them) and `register.html` opens with a "Spot registration only" notice naming the three and linking the rules page. The batch submit guard refuses a tampered row with "takes spot registration only". Script stamps moved to `?v=20261122b`.
+- **2026-11-22, badminton stops taking entries.** Both badminton routes carry `closed: true`. The team form keeps the two options visible but disabled, labelled "entries closed", with a hint under the select, and a new submit guard refuses them even on a hand-edited or stale page. The `?event=` preset ignores closed slugs too.
+- **2026-11-20, the team form says team captain.** "Captain", "Captain roll number", "Captain year" and "Captain's contact number" became "Team captain…". The prose still says "the captain", and the admin console's table headers are unchanged.
+- **2026-11-20, dates moved in the rulebook.** Chess 25–26 November (was 25 & 27), carroms 25–26 (was 25 alone), arm wrestling 26–27 in the Main Lobby (was 25 & 27 in Room 301), football 26–27 unchanged at SH School Ground. Only the per-event panels changed; the arm-wrestling registration and weigh-in line still says 25 November in Room 414.
 
 - **2026-11-19, display type follows the body.** Playfair Display read badly at phone sizes, so Albert Sans 800 carries the headings too, and the masthead Register button got its dark text back. Both themes, with the tag and the revert command, are written down in `THEMES.md`.
 - **2026-11-19, the deck palette.** The site took its colours from the 2026 sponsorship deck: indigo night `#080d29` with a fixed magenta-cyan-orange glow, gold `#c9a65c` hairlines, cream `#fff4da` text, lime `#9ccb3b` for buttons and marks, and Playfair Display in place of Saira Condensed. Layout and components are unchanged; the whole theme is the `:root` token block plus one background rule. Reverting is `git revert` of `0319009`, `e214d43` and `cb36823`.

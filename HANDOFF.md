@@ -1,8 +1,8 @@
-# Handoff — 19 Nov 2026
+# Handoff — 23 Nov 2026
 
-Written at the end of a working session so this can be picked up on another
-machine, by a person or an agent, without re-reading the conversation.
-`README.md` describes the site; `THEMES.md` describes the two themes. This file
+Written at the end of the session that closed badminton, sent three events to
+spot registration and moved the rulebook dates. `README.md` describes the site,
+its files and its decisions; `THEMES.md` describes the two palettes. This file
 describes **where things stand right now**.
 
 ## Where things live
@@ -13,119 +13,122 @@ describes **where things stand right now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | `c379ee9`, assets at `?v=20261119i` |
+| Head when this was written | `8a042736`, assets at `?v=20261122b` (config/register) and `?v=20261119i` (css/site) |
 
-Editing files on `main` **is** the deploy. Pages takes 30–90 seconds; browsers
-cache css/js for ten minutes, so bump the `?v=` stamp whenever those change.
+There is still **no local clone**. Work went through the GitHub REST API only:
+`PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
+multi-file commits. The helper and token lived at `~/.config/gh-aquil/` on that
+machine and are **not** in the repo.
 
-There is no local clone. Work went through the GitHub API and the Supabase MCP
-server (`~/.config/opencode/opencode.json`, OAuth — a different machine needs
-`opencode mcp add supabase --global --url <the url in that file>` and a sign-in).
+## Entry status
 
-## Database state
+| Event | Slug | Form route | State |
+| --- | --- | --- | --- |
+| Table Tennis | `table-tennis` | Batch | Open |
+| Chess | `chess` | Batch | Open |
+| Carroms | `carroms` | Team | Open |
+| Football 7-a-side | `football-7s` | Team | Open |
+| Basketball 3x3 | `basketball-3s` | Team | Open |
+| Badminton (Boys) | `badminton-boys` | Team | **Closed** — `closed: true` |
+| Badminton (Girls) | `badminton-girls` | Team | **Closed** — `closed: true` |
+| Arm Wrestling | `arm-wrestling` | none | **Spot only** — `spot: true, disabled: true` |
+| Throw In (Girls) | `throw-in-girls` | none | **Spot only** — `spot: true, disabled: true` |
+| Penalty Shootout | `penalty-shootout` | none | **Spot only** — `spot: true, disabled: true` |
 
-```
-batch_entries   1 row    (a real entry: captain "unni", roll "krishnan")
-team_entries    0 rows
-admins          1 row    (username "admin"; the repo's placeholder password is NOT in use)
-entry_limits    max_entries 120 per 5 minutes
-```
+`js/config.js` is the switchboard. `disabled` drops an event from the entry
+routes; `closed` keeps it in the team dropdown but disabled, labelled "entries
+closed"; `spot` marks it entered at the venue, with `disabled` alongside so no
+form offers it. `register.html` opens with a "Spot registration only" notice
+naming the three. Both forms re-check the flags at submit (`js/register.js`), so
+a tampered dropdown or a stale cached page is refused with the right wording.
 
-Migrations applied, in order — `supabase/schema.sql` is the source of truth and
-now matches the live database, so re-running it is a no-op:
+**This is a form-level lock, not a database one.** `batch_entries` still accepts
+`arm-wrestling`, `penalty-shootout` and `throw-in-girls` in
+`batch_participants_valid()`, and `team_entries` still accepts both badminton
+slugs. A direct POST with the public key would still land. Closing it properly
+needs a trigger or a tightened anon policy in Supabase — not written yet.
 
-1. `20261118040055 heartian_hustle_schema`
-2. `20261118041200 team_members_and_event_rules`
-3. `20261118062318 batch_entries_for_individual_events`
-4. `20261118070720 remove_batch_captain_course`
-5. `20261118235145 captain_class_and_team_group`
-6. `20261119001211 spam_duplicate_guard_and_console_delete`
+## Dates in the rulebook
 
-## What the site does now
+All on `rules.html`, each inside its own event panel.
 
-- **Two forms.** `register.html` (batch captain + one row per participant) and
-  `register-team.html` (team + squad). Both post straight to Supabase with the
-  publishable key, which can INSERT and nothing else.
-- **No closing dates anywhere.** Deliberately removed from the rulebook; the
-  forms accept entries indefinitely.
-- **Duplicates refused in the database.** Unique index on the batch captain's
-  roll, and on captain roll + event for teams. A refused entry says "This roll
-  number already has an entry. Ask an organiser to delete the old one…".
-- **Flood cap.** A trigger counts both tables over a window and raises `P0004`
-  past `entry_limits.max_entries` (120 per 5 minutes). Tune with
-  `update public.entry_limits set max_entries = 60;` — no code change.
-- **Console** (`admin.html`) lists both tables with Class/Year/Group, per-sport
-  counts, search, sport filter, CSV, and a Delete button per row behind
-  `admin_delete_entry()`. Notes column was removed from the table and the CSV;
-  the database column remains.
-- **Rules page** (`rules.html`) carries the 2026 rulebook: general instructions,
-  points table, one panel per event with rules, date, time and venue, and the
-  two faculty contacts. It is in the nav and footer of every page.
-- **Theme** is the sponsorship-deck palette: indigo night, gold hairlines, lime
-  action, Albert Sans throughout. `THEMES.md` has both palettes and the revert.
+| Event | Date | Venue |
+| --- | --- | --- |
+| Chess | 25 & 26 November 2026 (Wed, Thu) | Room 301 |
+| Carroms | 25 & 26 November 2026 (Wed, Thu) | Rooms 211 and 209 |
+| Arm Wrestling | 26 & 27 November 2026 (Thu, Fri) | Main Lobby |
+| Football 7-a-side | 26 & 27 November 2026 (Thu, Fri) | SH School Ground |
+| Table Tennis | 26 & 27 November 2026 | English Lobby |
+| Badminton | 23 November onwards | Badminton court, 3rd floor |
+| Basketball 3x3 | 26 & 27 November 2026 | SH School Court |
+| Penalty Shootout / Throw In | on the spot, 27 and 30 November | — |
 
-## Today's decisions, in order
+The General instructions still say arm-wrestling **registration and weigh-in is
+on 25 November in Room 414**. That was deliberately left: it is registration the
+day before the event, not the event itself. Confirm with the organisers if the
+move to 26–27 should drag registration with it.
 
-- Points table replaced the old entry rows on the index and competitions pages.
-- Batch captain gives class (typed) + year; participant rows call the field Year.
-- The team captain is a contact, not a player; squad minimums count members only.
-- Team captains type their class and pick one of the eleven groups; the course
-  select is gone (column kept for old rows).
-- Anything-else/notes field removed; confirmations are one line.
-- The rulebook moved to its own page; no rule is enforced in the forms.
-- Questions page deleted.
-- Spam, duplicate and delete features added (see above).
-- Theme swapped; fonts retuned twice after phone testing.
+## What changed, in order
 
-## Known open items
+1. `a5fc54ec` — **team form says team captain.** Four labels in
+   `register-team.html`: Captain, Captain roll number, Captain year, Captain's
+   contact number.
+2. `3178f847` — **dates moved.** Chess and carroms to 25–26, arm wrestling and
+   football to 26–27, arm wrestling venue to Main Lobby, football venue to
+   "Ground".
+3. `0e362103` — **football venue reverted** to SH School Ground; the date change
+   from the previous commit stayed.
+4. `f3726d36` — **badminton closed.** `closed: true` on both routes; team form
+   options disabled and labelled; hint under the select; submit guard; `?event=`
+   preset ignores closed slugs. Stamps moved to `?v=20261122a`.
+5. `8a042736` — **three events spot-only.** `spot: true` plus `disabled: true`
+   on arm wrestling, throw-in and penalty shootout; notice box at the top of the
+   batch form; batch submit guard. Stamps moved to `?v=20261122b`.
 
-1. **Rotate the GitHub PAT** used during this session — it was pasted into a
-   chat, so treat it as exposed. Nothing in the repo depends on it.
-2. **One real entry sits in the database** ("unni" / "krishnan"). Keep or delete.
-3. **`schedule.html` is still a stub** ("23 – 30 Nov"), even though every date
-   now lives on the rules page.
-4. **Rulebook limits are not enforced** — 3 group / 2 individual, chess max 4,
-   table tennis max 2. This is deliberate; the rulebook may change.
-5. **Dead CSS:** `.index`, `.index-row`, `.asks`. Nothing references them.
-6. **Mobile was only spot-checked.** The Competitions hero was measured at
-   360px; the other heroes were not. If a page clips a long word, measure the
-   string rather than guessing (see the note below).
-7. **The points table scrolls sideways** inside its own box on phones. That is
-   by design; stacked rows would read better if it ever matters.
+## Gotchas
 
-## Gotchas for the next session
-
-- **Assets.** Bump `?v=` in every page's `<link>`/`<script>` whenever css or js
-  changes, or phones keep the old file for ten minutes.
-- **The hero heading.** `.hero h1` is `clamp(2.4rem, 8vw, 6rem)`. The floor was
-  lowered from 3rem because Albert Sans is ~40% wider than the old condensed
-  face and "Competitions" no longer fitted 320px. Measure with
-  `canvas.measureText` before changing it.
+- **The team form's event list is hardcoded** in `register-team.html`. A config
+  flag alone will not remove an option there; it must be edited in the markup.
+  The batch form's per-participant list *is* built from `AQUIL_INDIVIDUAL_EVENTS`.
+- **Version stamps.** `js/register.js` and `js/config.js` are at `?v=20261122b`
+  on `register.html`, `register-team.html` and (config only) `admin.html`.
+  `css/style.css` and `js/site.js` are still `?v=20261119i`. Bump whenever the
+  referenced file changes. HTML carries no stamp and is not cached for long.
+- **Admin console side effects.** Stats and the sport picker are built from
+  `AQUIL_ACTIVE_EVENTS`, so arm wrestling, throw-in and penalty shootout dropped
+  out of the filter. Their existing rows still show in the unfiltered Batch
+  list. The console's column headers still say "Captain".
 - **Nav parity.** `schedule.html` marks Programme with `aria-current="page"`, so
   string-anchored nav edits that assume `<a href="schedule.html">Programme</a>`
   fail on that one page.
 - **Testing the console** without the password: insert a row into
   `admin_sessions` with a token and a future `expires_at`, put it in
   `sessionStorage.aquil_admin_token`, then delete the session afterwards.
-- **Deleting entries:** the console shows one table at a time. Clearing Batch
-  leaves Team untouched — check both tabs.
-- **CSV** exports the current tab and filters only. The blob URL is revoked on a
-  timer because WebKit cancels downloads that are revoked immediately.
+- **CSV** exports the current tab and filters only; the blob URL is revoked on a
+  timer.
 
-## Reverting the theme
+## Open items
 
-```sh
-git revert --no-commit 0319009 e214d43 cb36823 && git commit
-# or, losing the later commits too:
-git reset --hard theme-light-2026
-```
-
-Tag `theme-light-2026` points at `ab10af6`, the last light-theme commit.
-Details and the old token block: `THEMES.md`.
+1. **Rotate the GitHub PAT.** A fine-grained token was pasted into a chat twice
+   across these sessions. Nothing in the repo depends on it.
+2. **No database-level lock** for closed or spot-only events (see above). The
+   form guards are bypassable by anyone reading `js/config.js`.
+3. **`schedule.html` is still a stub** ("23 – 30 Nov"), even though every date
+   lives on the rules page now.
+4. **Arm-wrestling registration line** still says 25 November in Room 414.
+5. **Existing rows are untouched.** Any badminton or spot-event entries collected
+   earlier are still in `team_entries` / `batch_entries`; delete them from the
+   console if they should not count.
+6. **Dead CSS:** `.index`, `.index-row`, `.asks`. Nothing references them.
+7. **Mobile was only spot-checked.** If a page clips a long word, measure the
+   string rather than guessing: `.hero h1` is `clamp(2.4rem, 8vw, 6rem)`.
+8. **The points table scrolls sideways** inside its own box on phones, by design.
 
 ## If something looks wrong
 
 1. Check the head sha and the `?v=` stamp on the live page.
-2. Check Pages built the head commit.
-3. Query the database directly: `select count(*) from batch_entries;`
-4. Reproduce a submission on the live form, read the row, delete it.
+2. Check that Pages built the head commit.
+3. Read `js/config.js` first: if an event is missing from a form, the flag there
+   is the usual reason.
+4. Query the database directly: `select event, count(*) from team_entries group by event;`
+5. Reproduce a submission on the live form, read the row, delete it.
