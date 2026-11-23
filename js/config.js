@@ -29,8 +29,10 @@ window.AQUIL_SUPABASE = {
  * count. js/register.js and the team_entries_min_players constraint both
  * enforce it. */
 window.AQUIL_EVENTS = [
-  { slug: 'table-tennis',     label: 'Table Tennis',      kind: 'individual' },
-  { slug: 'carroms',          label: 'Carroms',           kind: 'team', minPlayers: 2 },
+  { slug: 'table-tennis-boys',  label: 'Table Tennis (Boys)',  kind: 'individual' },
+  { slug: 'table-tennis-girls', label: 'Table Tennis (Girls)', kind: 'individual' },
+  { slug: 'carroms-boys',       label: 'Carroms (Boys)',       kind: 'team', minPlayers: 2 },
+  { slug: 'carroms-girls',      label: 'Carroms (Girls)',      kind: 'team', minPlayers: 2 },
   { slug: 'chess',            label: 'Chess',             kind: 'individual' },
   { slug: 'arm-wrestling',    label: 'Arm Wrestling',     kind: 'individual', disabled: true, spot: true },
   { slug: 'penalty-shootout', label: 'Penalty Shootout',  kind: 'individual', disabled: true, spot: true },
@@ -38,7 +40,12 @@ window.AQUIL_EVENTS = [
   { slug: 'badminton-boys',   label: 'Badminton (Boys)',  kind: 'team', minPlayers: 2, closed: true },
   { slug: 'badminton-girls',  label: 'Badminton (Girls)', kind: 'team', minPlayers: 2 },
   { slug: 'football-7s',      label: 'Football 7-a-side', kind: 'team', minPlayers: 10 },
-  { slug: 'basketball-3s',    label: 'Basketball 3x3',    kind: 'team', minPlayers: 3 }
+  { slug: 'basketball-3s',    label: 'Basketball 3x3',    kind: 'team', minPlayers: 3 },
+
+  /* The unsplit slugs, kept so entries collected before 23 Nov 2026 still
+   * read properly in the console and the CSV. No form offers them. */
+  { slug: 'table-tennis',     label: 'Table Tennis (unsplit)', kind: 'individual', disabled: true },
+  { slug: 'carroms',          label: 'Carroms (unsplit)',      kind: 'team', minPlayers: 2, disabled: true }
 ];
 
 /* Lookups, so no other file has to loop over the list. */

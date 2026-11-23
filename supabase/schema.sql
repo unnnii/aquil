@@ -70,8 +70,8 @@ as $$
           or coalesce(btrim(e->>'roll'), '') = ''
           or coalesce(e->>'year', e->>'class', '') not in ('1', '2', '3')
           or coalesce(e->>'event', '') not in (
-               'table-tennis', 'chess', 'arm-wrestling',
-               'penalty-shootout', 'throw-in-girls'
+               'table-tennis', 'table-tennis-boys', 'table-tennis-girls',
+               'chess', 'arm-wrestling', 'penalty-shootout', 'throw-in-girls'
              )
     )
   end;
@@ -130,7 +130,8 @@ create table if not exists public.team_entries (
   id             uuid primary key default gen_random_uuid(),
   created_at     timestamptz not null default now(),
   event          text not null check (event in (
-                   'carroms', 'badminton', 'badminton-boys', 'badminton-girls',
+                   'carroms', 'carroms-boys', 'carroms-girls',
+                   'badminton', 'badminton-boys', 'badminton-girls',
                    'football-7s', 'basketball-3s'
                  )),
   team           text not null check (char_length(team) between 2 and 60),
