@@ -36,7 +36,7 @@ window.AQUIL_EVENTS = [
   { slug: 'penalty-shootout', label: 'Penalty Shootout',  kind: 'individual', disabled: true, spot: true },
   { slug: 'throw-in-girls',   label: 'Throw In (Girls)',  kind: 'individual', disabled: true, spot: true },
   { slug: 'badminton-boys',   label: 'Badminton (Boys)',  kind: 'team', minPlayers: 2, closed: true },
-  { slug: 'badminton-girls',  label: 'Badminton (Girls)', kind: 'team', minPlayers: 2, closed: true },
+  { slug: 'badminton-girls',  label: 'Badminton (Girls)', kind: 'team', minPlayers: 2 },
   { slug: 'football-7s',      label: 'Football 7-a-side', kind: 'team', minPlayers: 10 },
   { slug: 'basketball-3s',    label: 'Basketball 3x3',    kind: 'team', minPlayers: 3 }
 ];
