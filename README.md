@@ -26,7 +26,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Page structure | Done | 7 pages plus a 404 and an unlisted admin console |
 | Event list | Done | the rulebook's events, with table tennis and carroms split into boys and girls routes. Badminton (Boys) is closed while the girls' route is open; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
 | Entry status | Live | `disabled`, `closed` and `spot` decide what each form offers, and both forms re-check the flag at submit |
-| Points table | Done | one row per sport on `index.html` and `events.html`; table tennis and carroms print once and cover both genders, because the points are identical |
+| Points table | Done | one row per entry route on `index.html` and `events.html`; table tennis and carroms print separately for boys and girls, points identical |
 | Design system | Done | Hallmark Sport theme, token-driven, responsive to 360px |
 | Colour modes | Done | **dark only.** No switch: the palette is the sponsorship deck's, and the glow behind every page is a fixed layer |
 | Mobile nav | Done | JS enhanced; falls back to a wrapped row without JS |
@@ -265,6 +265,7 @@ requests here.
 
 ## History
 
+- **2026-11-23, points tables split too.** `index.html` and `events.html` now print Table Tennis (Boys), Table Tennis (Girls), Carroms (Boys) and Carroms (Girls) as four rows instead of two, with the same points on each pair. Badminton still prints once, because it did before this session.
 - **2026-11-23, table tennis and carroms split by gender.** `table-tennis` became `table-tennis-boys` + `table-tennis-girls` (batch form) and `carroms` became `carroms-boys` + `carroms-girls` (team form gets two options). The old slugs stay in `js/config.js` as `disabled` entries labelled "(unsplit)", so rows collected earlier still read properly in the console and CSV. The live database was widened the same day and verified with a real anon-key insert on each new slug; a fresh install gets the same list from `supabase/schema.sql`.
 - **2026-11-23, badminton girls reopens.** `closed` came off `badminton-girls`: the option is selectable again and the hint under the select now names only the boys' event. The `config.js` stamp moved to `?v=20261123a`; `register.js` is unchanged at `20261122b`.
 - **2026-11-22, three events go spot-only.** Arm wrestling, throw-in and penalty shootout carry `spot: true` (with `disabled: true`, so no form offers them) and `register.html` opens with a "Spot registration only" notice naming the three and linking the rules page. The batch submit guard refuses a tampered row with "takes spot registration only". Script stamps moved to `?v=20261122b`.
