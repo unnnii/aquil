@@ -24,9 +24,9 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Area | State | Notes |
 | --- | --- | --- |
 | Page structure | Done | 7 pages plus a 404 and an unlisted admin console |
-| Event list | Done | nine events in the rulebook. Badminton (Boys) is closed while the girls' route is open; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
+| Event list | Done | the rulebook's events, with table tennis and carroms split into boys and girls routes. Badminton (Boys) is closed while the girls' route is open; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
 | Entry status | Live | `disabled`, `closed` and `spot` decide what each form offers, and both forms re-check the flag at submit |
-| Points table | Done | all nine events on `index.html` and `events.html`, disabled ones included, as the fest's table does |
+| Points table | Done | one row per sport on `index.html` and `events.html`; table tennis and carroms print once and cover both genders, because the points are identical |
 | Design system | Done | Hallmark Sport theme, token-driven, responsive to 360px |
 | Colour modes | Done | **dark only.** No switch: the palette is the sponsorship deck's, and the glow behind every page is a fixed layer |
 | Mobile nav | Done | JS enhanced; falls back to a wrapped row without JS |
@@ -39,14 +39,16 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Eligibility | Intra-college | students of the host college only, checked by roll number and ID |
 | Analytics | None | deliberately. No cookies, nothing loaded from third parties except the font files |
 
-## The nine competitions
+## The competitions
 
 | Event | Slug | Format | Form | Status |
 | --- | --- | --- | --- | --- |
-| Table Tennis | `table-tennis` | Singles knockout, best of five games to 11 | Batch | Open |
+| Table Tennis (Boys) | `table-tennis-boys` | Singles knockout, best of five games to 11 | Batch | Open |
+| Table Tennis (Girls) | `table-tennis-girls` | Singles knockout, best of five games to 11 | Batch | Open |
 | Chess | `chess` | Knockout, 10 minutes each side | Batch | Open |
 | Penalty Shootout | `penalty-shootout` | Five kicks each, sudden death if level | — | **Spot** |
-| Carroms | `carroms` | Knockout, two boards side by side, 2 or more | Team | Open |
+| Carroms (Boys) | `carroms-boys` | Knockout, two boards side by side, 2 or more | Team | Open |
+| Carroms (Girls) | `carroms-girls` | Knockout, two boards side by side, 2 or more | Team | Open |
 | Badminton (Boys) | `badminton-boys` | Doubles knockout, best of three, 2 or more | Team | **Closed** |
 | Badminton (Girls) | `badminton-girls` | Doubles knockout, best of three, 2 or more | Team | Open |
 | Football 7-a-side | `football-7s` | Groups then knockout, 10 or more | Team | Open |
@@ -67,8 +69,8 @@ Changing a flag is a one-line edit with no migration. Nothing is deleted: the sl
 The entry list lives in **three** places and must stay in sync:
 
 1. `js/config.js`, `AQUIL_EVENTS`: slug, label, `kind`, plus `minPlayers`, `disabled`, `closed` and `spot`. This is the list every script reads; the forms, the admin filter and the admin stats are all built from it.
-2. `register-team.html`, the team event select (five events)
-3. `supabase/schema.sql`, the same slugs in CHECK constraints
+2. `register-team.html`, the team event select (six events)
+3. `supabase/schema.sql`, the same slugs in CHECK constraints. A new slug must be added to the live database **before** the form is deployed, or Postgres rejects the entry with a check violation.
 
 The points table is a fourth copy, but it is content rather than an entry route: `index.html`, `events.html` and `rules.html` print the same nine rows by hand, disabled events included, so an event change touches all three tables too.
 
@@ -81,7 +83,7 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
 | | Batch | Team |
 | --- | --- | --- |
 | Page | `register.html` | `register-team.html` |
-| Covers | Table tennis and chess. Arm wrestling, throw-in and penalty shootout are spot-registration only and named in the form's notice | Carroms, badminton girls, football 7-a-side, basketball 3x3. Badminton (Boys) is listed but closed |
+| Covers | Table tennis boys and girls, plus chess. Arm wrestling, throw-in and penalty shootout are spot-registration only and named in the form's notice | Carroms boys and girls, badminton girls, football 7-a-side, basketball 3x3. Badminton (Boys) is listed but closed |
 | Who fills it in | one batch captain, on behalf of the batch | one team captain, on behalf of the team |
 | Submissions | one per batch, however many participants | one per team |
 | Extra data | the captain's group, then one row per participant with name, year, roll and event | the captain's class, year and group, then one row per member with name, course, year and roll |
@@ -263,6 +265,7 @@ requests here.
 
 ## History
 
+- **2026-11-23, table tennis and carroms split by gender.** `table-tennis` became `table-tennis-boys` + `table-tennis-girls` (batch form) and `carroms` became `carroms-boys` + `carroms-girls` (team form gets two options). The old slugs stay in `js/config.js` as `disabled` entries labelled "(unsplit)", so rows collected earlier still read properly in the console and CSV. **The live database needs the slugs added to `team_entries.event` and `batch_participants_valid()` first**; until then the new options are refused.
 - **2026-11-23, badminton girls reopens.** `closed` came off `badminton-girls`: the option is selectable again and the hint under the select now names only the boys' event. The `config.js` stamp moved to `?v=20261123a`; `register.js` is unchanged at `20261122b`.
 - **2026-11-22, three events go spot-only.** Arm wrestling, throw-in and penalty shootout carry `spot: true` (with `disabled: true`, so no form offers them) and `register.html` opens with a "Spot registration only" notice naming the three and linking the rules page. The batch submit guard refuses a tampered row with "takes spot registration only". Script stamps moved to `?v=20261122b`.
 - **2026-11-22, badminton stops taking entries.** Both badminton routes carry `closed: true`. The team form keeps the two options visible but disabled, labelled "entries closed", with a hint under the select, and a new submit guard refuses them even on a hand-edited or stale page. The `?event=` preset ignores closed slugs too.

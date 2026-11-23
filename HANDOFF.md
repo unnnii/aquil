@@ -14,7 +14,7 @@ stand right now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | `87692073`, assets at `?v=20261123a` (config), `?v=20261122b` (register) and `?v=20261119i` (css/site) |
+| Head when this was written | `01fe7e9d`, assets at `?v=20261123b` (config), `?v=20261122b` (register) and `?v=20261119i` (css/site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -25,9 +25,11 @@ machine and are **not** in the repo.
 
 | Event | Slug | Form route | State |
 | --- | --- | --- | --- |
-| Table Tennis | `table-tennis` | Batch | Open |
+| Table Tennis (Boys) | `table-tennis-boys` | Batch | Open |
+| Table Tennis (Girls) | `table-tennis-girls` | Batch | Open |
 | Chess | `chess` | Batch | Open |
-| Carroms | `carroms` | Team | Open |
+| Carroms (Boys) | `carroms-boys` | Team | Open |
+| Carroms (Girls) | `carroms-girls` | Team | Open |
 | Football 7-a-side | `football-7s` | Team | Open |
 | Basketball 3x3 | `basketball-3s` | Team | Open |
 | Badminton (Boys) | `badminton-boys` | Team | **Closed** — `closed: true` |
@@ -35,6 +37,50 @@ machine and are **not** in the repo.
 | Arm Wrestling | `arm-wrestling` | none | **Spot only** — `spot: true, disabled: true` |
 | Throw In (Girls) | `throw-in-girls` | none | **Spot only** — `spot: true, disabled: true` |
 | Penalty Shootout | `penalty-shootout` | none | **Spot only** — `spot: true, disabled: true` |
+
+`table-tennis` and `carroms` also remain in `js/config.js`, `disabled` and
+labelled "(unsplit)", purely so entries collected before 23 Nov still read
+properly in the console and CSV. No form offers them.
+
+**The split is not live until the database knows the new slugs.** The live
+`team_entries.event` CHECK and `batch_participants_valid()` still list only
+`carroms` and `table-tennis`, so the four new options are refused with a 400
+until the SQL below is run in Supabase. It has **not** been run: this machine
+has no Supabase MCP, CLI or token — the one in the old HANDOFF belonged to
+another machine.
+
+```sql
+alter table public.team_entries drop constraint if exists team_entries_event_check;
+alter table public.team_entries add constraint team_entries_event_check check (event in (
+  'carroms', 'carroms-boys', 'carroms-girls',
+  'badminton', 'badminton-boys', 'badminton-girls',
+  'football-7s', 'basketball-3s'
+));
+
+create or replace function public.batch_participants_valid(p jsonb)
+returns boolean language sql immutable set search_path = public as $$
+  select case
+    when jsonb_typeof(p) is distinct from 'array' then false
+    when jsonb_array_length(p) not between 1 and 300 then false
+    else not exists (
+      select 1 from jsonb_array_elements(p) as e
+       where jsonb_typeof(e) is distinct from 'object'
+          or coalesce(btrim(e->>'name'), '') = ''
+          or coalesce(btrim(e->>'roll'), '') = ''
+          or coalesce(e->>'year', e->>'class', '') not in ('1', '2', '3')
+          or coalesce(e->>'event', '') not in (
+               'table-tennis', 'table-tennis-boys', 'table-tennis-girls',
+               'chess', 'arm-wrestling', 'penalty-shootout', 'throw-in-girls'
+             )
+    )
+  end;
+$$;
+```
+
+Then bring `supabase/schema.sql` in the repo into line with the same two
+changes. It is already updated as of this commit, so a fresh install matches —
+but the file cannot alter an existing table, which is why the `alter` above is
+still needed on the live project.
 
 `js/config.js` is the switchboard. `disabled` drops an event from the entry
 routes; `closed` keeps it in the team dropdown but disabled, labelled "entries
@@ -90,7 +136,13 @@ move to 26–27 should drag registration with it.
 7. `d5ff9a26` — **badminton girls reopened.** `closed` removed from
    `badminton-girls`, its option selectable again, hint narrowed to the boys'
    event. Config stamp moved to `?v=20261123a`.
-8. *(this commit)* — **docs follow.** README and this file record the reopening.
+8. `b6d52729` — **docs follow.** README and this file recorded the reopening.
+9. `01fe7e9d` — **gender split.** `table-tennis` → `-boys`/`-girls` (batch
+   form), `carroms` → `-boys`/`-girls` (team form, two options). Old slugs stay
+   as disabled "(unsplit)" entries. `supabase/schema.sql` widened to match.
+   Config stamp moved to `?v=20261123b`. **Live database not migrated yet.**
+10. *(this commit)* — **docs.** README and this file describe the split and
+    carry the SQL still to run.
 
 ## Gotchas
 
