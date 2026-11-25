@@ -14,7 +14,7 @@ stand right now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | `01fe7e9d`, assets at `?v=20261123b` (config), `?v=20261122b` (register) and `?v=20261119i` (css/site) |
+| Head when this was written | `41088f2f`, assets at `?v=20261123b` (config), `?v=20261125a` (register/admin) and `?v=20261119i` (css/site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -151,7 +151,11 @@ move to 26–27 should drag registration with it.
     live migration and how it was run.
 11. `284e1e16` — **points tables split.** `index.html` and `events.html` list
     Table Tennis and Carroms as boys/girls pairs, same points as before.
-12. *(this commit)* — **docs.** README and this file follow the table change.
+12. `41088f2f` — **docs.** README and this file followed the table change.
+13. *(this commit)* — **chess ranking.** A required Chess ranking box on
+    participant rows when the event is chess, stored as `ranking` in the
+    participant object, printed in the console and CSV, capped at 60 characters
+    by the validator. Stamps moved to `?v=20261125a`.
 
 ## Gotchas
 

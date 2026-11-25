@@ -73,6 +73,7 @@ as $$
                'table-tennis', 'table-tennis-boys', 'table-tennis-girls',
                'chess', 'arm-wrestling', 'penalty-shootout', 'throw-in-girls'
              )
+          or (coalesce(e->>'ranking', '') <> '' and char_length(e->>'ranking') > 60)
     )
   end;
 $$;

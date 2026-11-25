@@ -223,18 +223,40 @@
 
   /* Batch participants ---------------------------------------------------- */
 
+  function rankingField() {
+    var wrap = field('Chess ranking', textInput('participant_ranking', 'e.g. FIDE 1450, or your college rank'));
+    wrap.className = 'field field-full';
+    wrap.setAttribute('data-ranking', '');
+    wrap.hidden = true;
+    return wrap;
+  }
+
+  /* The ranking only matters for chess, so the field appears with the event. */
+  function syncRanking(row) {
+    if (!row) { return; }
+    var select = row.querySelector('[name="participant_event"]');
+    var wrap = row.querySelector('[data-ranking]');
+    if (!select || !wrap) { return; }
+    var needed = select.value === 'chess';
+    wrap.hidden = !needed;
+    var input = wrap.querySelector('input');
+    if (input) { input.required = needed; }
+  }
+
   function participantRow(presetEvent) {
     var parts = rowShell('');
     parts.grid.appendChild(field('Name', textInput('participant_name', 'Full name')));
     parts.grid.appendChild(field('Year', selectBox('participant_year', years, 'Year')));
     parts.grid.appendChild(field('Roll number', textInput('participant_roll', 'e.g. 21BCA045')));
     parts.grid.appendChild(field('Event', selectBox('participant_event', eventOptions, 'Event')));
+    parts.grid.appendChild(rankingField());
 
     if (presetEvent) {
       var select = parts.grid.querySelector('[name="participant_event"]');
       if (select) { select.value = presetEvent; }
     }
 
+    syncRanking(parts.row);
     return parts.row;
   }
 
@@ -246,12 +268,16 @@
           var field = row.querySelector('[name="' + name + '"]');
           return field ? String(field.value || '').trim() : '';
         };
-        return {
+        var event = value('participant_event');
+        var entry = {
           name: value('participant_name'),
           year: value('participant_year'),
           roll: value('participant_roll'),
-          event: value('participant_event')
+          event: event
         };
+        var ranking = value('participant_ranking');
+        if (event === 'chess' && ranking) { entry.ranking = ranking; }
+        return entry;
       })
       .filter(function (p) {
         return p.name || p.year || p.roll || p.event;
@@ -290,6 +316,13 @@
       update();
       var input = row.querySelector('input');
       if (input) { input.focus(); }
+    });
+
+    list.addEventListener('change', function (e) {
+      var target = e.target;
+      if (!target || !target.getAttribute) { return; }
+      if (target.getAttribute('name') !== 'participant_event') { return; }
+      syncRanking(target.closest ? target.closest('[data-row]') : null);
     });
 
     list.addEventListener('click', function (e) {
@@ -532,6 +565,14 @@
       });
       if (incomplete) {
         showError(form, 'Fill in name, year, roll number and event for every participant.');
+        return;
+      }
+
+      var missingRanking = batch.participants.some(function (p) {
+        return p.event === 'chess' && !p.ranking;
+      });
+      if (missingRanking) {
+        showError(form, 'Add a chess ranking for every chess participant.');
         return;
       }
 

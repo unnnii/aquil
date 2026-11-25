@@ -81,6 +81,7 @@
       var year = p && (p.year || p.class);
       if (year) { bits.push((LABELS.year && LABELS.year[String(year)]) || ('Year ' + year)); }
       if (p && p.event) { bits.push(label(p.event)); }
+      if (p && p.ranking) { bits.push('Ranking ' + p.ranking); }
       return bits.filter(Boolean).join(' · ');
     });
   }

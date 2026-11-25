@@ -129,11 +129,11 @@ No `package.json`, no lockfile, no build output. The repository is the site.
 
 | Group | `batch_group` | select, eleven groups | yes | replaces specialisation; one group per batch |
 | Contact number | `phone` | tel, autocomplete tel | yes | one number per batch; WhatsApp accepted |
-| Participants | `participants` | generated rows, added and removed in the page | at least one | each row is name, year, roll, event |
+| Participants | `participants` | generated rows, added and removed in the page | at least one | each row is name, year, roll, event, plus a chess ranking when the event is chess |
 | Rules | `agree_rules` | checkbox | yes | |
 | hidden | `_gotcha` | | | traps bots |
 
-The year select offers 1st, 2nd and 3rd year; the event select offers only the active individual events. Rows are numbered as they are added, a live count sits beside the Add button, and submitting an incomplete or empty list is refused in the browser and again by the database.
+The year select offers 1st, 2nd and 3rd year; the event select offers only the active individual events. Picking **Chess** reveals a **Chess ranking** box on that row, and the row cannot be submitted without it; the box disappears again if the event changes. The value travels in the participant object as `ranking`, never as its own column, so a batch can carry a different ranking per chess player. The database caps it at 60 characters. Rows are numbered as they are added, a live count sits beside the Add button, and submitting an incomplete or empty list is refused in the browser and again by the database.
 
 ## The eleven groups
 
@@ -213,7 +213,7 @@ Supabase project `rbmmhasdshbgxhjmshdk`. `supabase/schema.sql` creates:
 | `admin_sessions` | token, username, created_at, expires_at (12 hours) |
 | `login_attempts` | username, failures, locked_until (5 failures, 15 minute lockout) |
 
-`participants` is an array of `{name, year, roll, event}`, where `year` is 1, 2 or 3. Rows written before 18 Nov 2026 carry `class` instead; the validator and the console read either key. `members` is an array of `{name, course, year, roll}`. `batch_participants_valid()` checks every participant object; `team_entries_min_players` checks the squad size against the event.
+`participants` is an array of `{name, year, roll, event}`, where `year` is 1, 2 or 3, plus `ranking` on chess entries. Rows written before 18 Nov 2026 carry `class` instead; the validator and the console read either key. `members` is an array of `{name, course, year, roll}`. `batch_participants_valid()` checks every participant object; `team_entries_min_players` checks the squad size against the event.
 
 Both forms post straight to Supabase's REST API. There is no server of our own: the browser sends JSON to `/rest/v1/batch_entries` or `/rest/v1/team_entries` with the publishable key. anon has INSERT but not SELECT, so the request must not ask for the row back: a `Prefer: return=representation` header would need SELECT and fail with 42501. `js/register.js` sends no Prefer header and treats 201 as success.
 
@@ -265,6 +265,7 @@ requests here.
 
 ## History
 
+- **2026-11-25, chess ranking.** Choosing Chess on a participant row reveals a required **Chess ranking** box, stored as `ranking` inside the participant object. The console and CSV append it to the player's line. The validator caps it at 60 characters but does not require it, so a page cached before this change can still register for chess.
 - **2026-11-23, points tables split too.** `index.html` and `events.html` now print Table Tennis (Boys), Table Tennis (Girls), Carroms (Boys) and Carroms (Girls) as four rows instead of two, with the same points on each pair. Badminton still prints once, because it did before this session.
 - **2026-11-23, table tennis and carroms split by gender.** `table-tennis` became `table-tennis-boys` + `table-tennis-girls` (batch form) and `carroms` became `carroms-boys` + `carroms-girls` (team form gets two options). The old slugs stay in `js/config.js` as `disabled` entries labelled "(unsplit)", so rows collected earlier still read properly in the console and CSV. The live database was widened the same day and verified with a real anon-key insert on each new slug; a fresh install gets the same list from `supabase/schema.sql`.
 - **2026-11-23, badminton girls reopens.** `closed` came off `badminton-girls`: the option is selectable again and the hint under the select now names only the boys' event. The `config.js` stamp moved to `?v=20261123a`; `register.js` is unchanged at `20261122b`.
