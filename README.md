@@ -252,14 +252,14 @@ no-show can be recorded. `points` is capped at ±1000. Scores are added, edited
 and deleted in the admin console; the SQL editor is only the fallback if the
 console is unavailable.
 
-**Run the migration once on the live project.** If the scoreboard migration has
-not run yet, run `supabase/scoreboard.sql`: it now creates the table, the public
-read and the admin functions in one pass. If the older scoreboard migration has
-already run, run `supabase/scores-admin.sql` to add the admin write functions.
-`supabase/schema.sql` has everything for a fresh install, but it is a
-first-install script and cannot alter the existing database. Without the
-migration the page still renders all eleven groups at zero and says no scores
-have been posted.
+**The live project has the migration.** `supabase/scoreboard.sql` ran on
+26 November 2026, so `score_entries`, `public_scoreboard()` and the three admin
+functions all exist. Verified with the anon key: add, read, edit and delete
+worked, and a direct anon insert into `score_entries` was refused. A fresh
+project runs the same file once; if an older project already has the table, run
+`supabase/scores-admin.sql` to add only the write functions.
+`supabase/schema.sql` has everything for a first install, but it cannot alter an
+existing database.
 
 ## Admin console
 
@@ -317,6 +317,11 @@ requests here.
 
 ## History
 
+- **2026-11-26, scoreboard live.** The live database got `score_entries`,
+  `public_scoreboard()` and the admin scoring functions, verified with a real
+  anon-key round trip. In TV mode the column header now shares the rows'
+  `8vw / 1fr / auto` grid, so Rank, Group and Points line up. CSS stamp moved to
+  `?v=20261126c`.
 - **2026-11-26, score entry.** The admin console now owns `score_entries`: a
   form under the entries table adds a result, Edit loads it back into the form,
   and Delete asks once. `admin_scores()`, `admin_save_score()` and
