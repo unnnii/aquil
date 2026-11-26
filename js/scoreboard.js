@@ -18,7 +18,8 @@
   var list = document.querySelector('[data-scoreboard-list]');
   var statusEl = document.querySelector('[data-scoreboard-status]');
   var notice = document.querySelector('[data-scoreboard-notice]');
-  var updatedEls = document.querySelectorAll('[data-scoreboard-updated], [data-scoreboard-updated-line]');
+  var updatedFact = document.querySelector('[data-scoreboard-updated]');
+  var updatedLine = document.querySelector('[data-scoreboard-updated-line]');
   var refreshButton = document.querySelector('[data-scoreboard-refresh]');
   var tvButton = document.querySelector('[data-scoreboard-tv]');
 
@@ -98,6 +99,16 @@
     return { rows: rows, hasScores: hasScores };
   }
 
+  function formatUpdatedShort(value) {
+    if (!value) { return '—'; }
+    var date = new Date(value);
+    if (isNaN(date.getTime())) { return '—'; }
+    return date.toLocaleString('en-IN', {
+      day: '2-digit', month: 'short',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
   function formatUpdated(value) {
     if (!value) { return 'Waiting for the first result'; }
     var date = new Date(value);
@@ -108,10 +119,10 @@
     });
   }
 
-  function setStatus(text, offline) {
+  function setStatus(text, state) {
     if (!statusEl) { return; }
     statusEl.textContent = text;
-    statusEl.setAttribute('data-state', offline ? 'offline' : 'live');
+    statusEl.setAttribute('data-state', state);
   }
 
   function showNotice(message) {
@@ -155,15 +166,15 @@
       list.appendChild(item);
     });
 
-    var updated = formatUpdated(state.lastUpdated);
-    Array.prototype.forEach.call(updatedEls, function (el) { el.textContent = updated; });
+    if (updatedFact) { updatedFact.textContent = formatUpdatedShort(state.lastUpdated); }
+    if (updatedLine) { updatedLine.textContent = formatUpdated(state.lastUpdated); }
 
     if (state.error) {
-      setStatus('Offline', true);
+      setStatus('Offline', 'offline');
     } else if (state.hasScores) {
-      setStatus('Live', false);
+      setStatus('Live', 'live');
     } else if (state.loaded) {
-      setStatus('No scores yet', false);
+      setStatus('No scores yet', 'idle');
     }
   }
 

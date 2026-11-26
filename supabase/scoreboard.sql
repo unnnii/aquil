@@ -35,7 +35,7 @@ create table if not exists public.score_entries (
                 'table-tennis-boys', 'table-tennis-girls', 'table-tennis',
                 'chess', 'arm-wrestling', 'penalty-shootout', 'throw-in-girls',
                 'carroms-boys', 'carroms-girls', 'carroms',
-                'badminton-boys', 'badminton-girls', 'badminton',
+                'badminton-boys', 'badminton-girls',
                 'football-7s', 'basketball-3s'
               )),
   points      integer not null check (points between -1000 and 1000),

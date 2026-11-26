@@ -177,7 +177,9 @@ move to 26–27 should drag registration with it.
 14. *(this commit)* — **scoreboard.** New `scoreboard.html`,
     `js/scoreboard.js` and `supabase/scoreboard.sql`; `score_entries` and
     `public_scoreboard()` in `schema.sql`; nav/footer links on every page; CSS
-    for the ranked sheet and full-viewport TV mode. Docs corrected the stale
+    for the ranked sheet and full-viewport TV mode. `.btn` now resets the
+    browser's native button styling, so the line buttons in the forms and the
+    admin console are outlined rather than grey. Docs corrected the stale
     light-theme paragraph and the competitions count. Stamps moved to
     `?v=20261126a`.
 
@@ -186,10 +188,10 @@ move to 26–27 should drag registration with it.
 - **The team form's event list is hardcoded** in `register-team.html`. A config
   flag alone will not remove an option there; it must be edited in the markup.
   The batch form's per-participant list *is* built from `AQUIL_INDIVIDUAL_EVENTS`.
-- **Version stamps.** `js/register.js` and `js/config.js` are at `?v=20261122b`
-  on `register.html`, `register-team.html` and (config only) `admin.html`.
-  `css/style.css` and `js/site.js` are still `?v=20261119i`. Bump whenever the
-  referenced file changes. HTML carries no stamp and is not cached for long.
+- **Version stamps.** `js/register.js` and `js/admin.js` are at `?v=20261125a`,
+  `js/config.js` and `js/scoreboard.js` at `?v=20261126a`, and `css/style.css`
+  moved to `?v=20261126a`; `js/site.js` is still `?v=20261119i`. Bump whenever
+  the referenced file changes. HTML carries no stamp and is not cached for long.
 - **Admin console side effects.** Stats and the sport picker are built from
   `AQUIL_ACTIVE_EVENTS`, so arm wrestling, throw-in and penalty shootout dropped
   out of the filter. Their existing rows still show in the unfiltered Batch

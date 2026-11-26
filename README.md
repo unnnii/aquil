@@ -316,7 +316,9 @@ requests here.
   function to the live project. Admin add/edit is the next change. Docs: the
   stale light-theme paragraph was corrected to the deck palette, and
   `events.html` now counts five individual, one double and three group
-  competitions instead of eight/three/five.
+  competitions instead of eight/three/five. `.btn` now resets the browser's
+  native button styling, which also fixes the grey line buttons on the entry
+  forms and in the admin console.
 - **2026-11-25, chess ranking.** Choosing Chess on a participant row reveals a required **Chess ranking** box, stored as `ranking` inside the participant object. The console and CSV append it to the player's line. The validator caps it at 60 characters but does not require it, so a page cached before this change can still register for chess.
 - **2026-11-23, points tables split too.** `index.html` and `events.html` now print Table Tennis (Boys), Table Tennis (Girls), Carroms (Boys) and Carroms (Girls) as four rows instead of two, with the same points on each pair. Badminton still prints once, because it did before this session.
 - **2026-11-23, table tennis and carroms split by gender.** `table-tennis` became `table-tennis-boys` + `table-tennis-girls` (batch form) and `carroms` became `carroms-boys` + `carroms-girls` (team form gets two options). The old slugs stay in `js/config.js` as `disabled` entries labelled "(unsplit)", so rows collected earlier still read properly in the console and CSV. The live database was widened the same day and verified with a real anon-key insert on each new slug; a fresh install gets the same list from `supabase/schema.sql`.
