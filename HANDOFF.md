@@ -14,7 +14,7 @@ This file describes **where things stand right now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | this commit, assets at `?v=20261126a` (css/config/scoreboard), `?v=20261125a` (register/admin) and `?v=20261119i` (site) |
+| Head when this was written | this commit, assets at `?v=20261126b` (css/admin), `?v=20261126a` (config/scoreboard), `?v=20261125a` (register) and `?v=20261119i` (site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -113,10 +113,25 @@ The page reads `public_scoreboard()` and sums the rows by group. The table is
 It is closed to anon; the `SECURITY DEFINER` function is the only public read.
 
 **The live project still needs the migration.** Run `supabase/scoreboard.sql`
-once in the Supabase SQL editor. `supabase/schema.sql` has the same block for a
-fresh install. Until it is run, the page renders all eleven groups at zero with
-a "no points posted" notice. Admin add/edit is the next change; until then rows
-can be inserted from the SQL editor.
+once in the Supabase SQL editor; it now creates the table, the public read and
+the admin scoring functions in one pass. If the older version of that file has
+already run, run `supabase/scores-admin.sql` to add the write functions.
+`supabase/schema.sql` has the same block for a fresh install. Until a migration
+runs, the page renders all eleven groups at zero with a "no points posted"
+notice.
+
+## Score entry
+
+The admin console has a **Scores** section under the entries table. It posts a
+group, sport, points and optional note; Edit loads a row back into the form and
+saves in place; Delete asks once. The sport list is every competition except the
+two unsplit legacy slugs, and includes the spot events because they still earn
+points.
+
+Reads go through `admin_scores(token)`, writes through `admin_save_score(...)`
+and `admin_delete_score(...)`. All three are SECURITY DEFINER, check the session
+token, and keep `score_entries` closed to anon. `public_scoreboard()` is still
+the only public read.
 
 ## Dates in the rulebook
 
@@ -174,24 +189,27 @@ move to 26–27 should drag registration with it.
     the event is chess, stored as `ranking` in the participant object, printed
     in the console and CSV, capped at 60 characters by the validator. Stamps
     moved to `?v=20261125a`.
-14. *(this commit)* — **scoreboard.** New `scoreboard.html`,
-    `js/scoreboard.js` and `supabase/scoreboard.sql`; `score_entries` and
-    `public_scoreboard()` in `schema.sql`; nav/footer links on every page; CSS
-    for the ranked sheet and full-viewport TV mode. `.btn` now resets the
-    browser's native button styling, so the line buttons in the forms and the
-    admin console are outlined rather than grey. Docs corrected the stale
-    light-theme paragraph and the competitions count. Stamps moved to
-    `?v=20261126a`.
+14. `ad199864` — **scoreboard fit and buttons.** TV mode pins the board to
+    `100dvh` so the eleven rows share the height on a landscape TV; the toolbar
+    moved to its own row, the "Updated" fact is short, and `.btn` resets the
+    browser's native button styling. The scoreboard event list dropped the
+    invalid `badminton` slug. Stamps moved to `?v=20261126a`.
+15. *(this commit)* — **score entry.** The console gained a **Scores** section:
+    add, edit and delete for `score_entries` through `admin_scores()`,
+    `admin_save_score()` and `admin_delete_score()`. `scoreboard.sql` now
+    includes those functions; `scores-admin.sql` is the add-on for a project
+    that already ran the earlier scoreboard migration. CSS and admin stamps
+    moved to `?v=20261126b`.
 
 ## Gotchas
 
 - **The team form's event list is hardcoded** in `register-team.html`. A config
   flag alone will not remove an option there; it must be edited in the markup.
   The batch form's per-participant list *is* built from `AQUIL_INDIVIDUAL_EVENTS`.
-- **Version stamps.** `js/register.js` and `js/admin.js` are at `?v=20261125a`,
-  `js/config.js` and `js/scoreboard.js` at `?v=20261126a`, and `css/style.css`
-  moved to `?v=20261126a`; `js/site.js` is still `?v=20261119i`. Bump whenever
-  the referenced file changes. HTML carries no stamp and is not cached for long.
+- **Version stamps.** `js/admin.js` and `css/style.css` are at `?v=20261126b`;
+  `js/config.js` and `js/scoreboard.js` at `?v=20261126a`; `js/register.js` at
+  `?v=20261125a`; `js/site.js` is still `?v=20261119i`. Bump whenever the
+  referenced file changes. HTML carries no stamp and is not cached for long.
 - **Admin console side effects.** Stats and the sport picker are built from
   `AQUIL_ACTIVE_EVENTS`, so arm wrestling, throw-in and penalty shootout dropped
   out of the filter. Their existing rows still show in the unfiltered Batch
@@ -207,7 +225,11 @@ move to 26–27 should drag registration with it.
 - **Scoreboard migration.** The page calls `public_scoreboard()`. If the live
   project has not run `supabase/scoreboard.sql`, the function is missing and
   the board shows the eleven groups at zero with a "no points" notice. A 404
-  from the RPC is treated as no scores, not an error.
+  from the RPC is treated as no scores, not an error. The console's Scores
+  section needs the same migration plus `admin_scores()`,
+  `admin_save_score()` and `admin_delete_score()`: run `scoreboard.sql` if the
+  table is absent, or `scores-admin.sql` if it is present. Until then the
+  console shows "Scores are not available yet" instead of failing silently.
 - **TV mode.** `?tv=1` only adds the layout class. Fullscreen needs the button
   gesture; Esc leaves fullscreen but keeps TV mode until the button is pressed
   again.
@@ -228,9 +250,10 @@ move to 26–27 should drag registration with it.
 7. **Mobile was only spot-checked.** If a page clips a long word, measure the
    string rather than guessing: `.hero h1` is `clamp(2.4rem, 8vw, 6rem)`.
 8. **The points table scrolls sideways** inside its own box on phones, by design.
-9. **Run `supabase/scoreboard.sql`** on the live project before scores can appear.
-10. **Admin score entry** is the next change: add, edit and delete
-    `score_entries` rows from `admin.html`.
+9. **Run `supabase/scoreboard.sql`** on the live project before scores can
+   appear, or `supabase/scores-admin.sql` if the score table is already there.
+10. **Score entry now ships in the console.** Add a row once the migration has
+    run and confirm the public board picks it up within 30 seconds.
 
 ## If something looks wrong
 
@@ -241,4 +264,5 @@ move to 26–27 should drag registration with it.
 4. Query the database directly: `select event, count(*) from team_entries group by event;`
 5. Reproduce a submission on the live form, read the row, delete it.
 6. For the scoreboard, check `public_scoreboard()` exists and
-   `select * from score_entries;` has rows.
+   `select * from score_entries;` has rows. For the console's Scores section,
+   check `admin_scores`, `admin_save_score` and `admin_delete_score` exist.

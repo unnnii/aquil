@@ -18,9 +18,9 @@
 -- Scoreboard
 -- ---------------------------------------------------------------------------
 -- One row per scoring result: a group earns points in an event. The public
--- scoreboard sums these by group. The table is closed to anon; the function
--- below is the only public read. Admin add/edit is a later change, so until
--- then rows can be inserted from the SQL editor.
+-- scoreboard sums these by group. The table is closed to anon; the public
+-- function below is the only read, and the admin functions after it are the
+-- only writes.
 create table if not exists public.score_entries (
   id          uuid primary key default gen_random_uuid(),
   created_at  timestamptz not null default now(),
@@ -74,3 +74,119 @@ $$;
 revoke all on function public.public_scoreboard() from public;
 grant execute on function public.public_scoreboard() to anon;
 
+-- ---------------------------------------------------------------------------
+-- Admin scoring
+-- ---------------------------------------------------------------------------
+-- The console adds, edits and deletes score rows through these. Each one
+-- checks the same session token as admin_entries(), so anon never needs table
+-- access. A null p_id inserts; otherwise the existing row is updated.
+
+create or replace function public.admin_scores(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_rows jsonb;
+begin
+  if not exists (
+    select 1 from public.admin_sessions
+     where token = p_token and expires_at > now()
+  ) then
+    raise exception 'unauthorised' using errcode = 'P0001';
+  end if;
+
+  select coalesce(
+           jsonb_agg(to_jsonb(s) order by s.created_at desc, s.id),
+           '[]'::jsonb
+         )
+    into v_rows
+    from public.score_entries s;
+
+  return v_rows;
+end;
+$$;
+
+create or replace function public.admin_save_score(
+  p_token  text,
+  p_id     uuid,
+  p_group  text,
+  p_event  text,
+  p_points integer,
+  p_note   text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id   uuid;
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if not exists (
+    select 1 from public.admin_sessions
+     where token = p_token and expires_at > now()
+  ) then
+    raise exception 'unauthorised' using errcode = 'P0001';
+  end if;
+
+  if p_points is null or p_points not between -1000 and 1000 then
+    raise exception 'points must be a whole number between -1000 and 1000'
+      using errcode = 'P0003';
+  end if;
+
+  if v_note is not null and char_length(v_note) > 160 then
+    raise exception 'note is too long' using errcode = 'P0003';
+  end if;
+
+  if p_id is null then
+    insert into public.score_entries (group_slug, event_slug, points, note)
+    values (p_group, p_event, p_points, v_note)
+    returning id into v_id;
+  else
+    update public.score_entries
+       set group_slug = p_group,
+           event_slug = p_event,
+           points     = p_points,
+           note       = v_note,
+           updated_at = now()
+     where id = p_id
+    returning id into v_id;
+
+    if v_id is null then
+      raise exception 'score not found' using errcode = 'P0002';
+    end if;
+  end if;
+
+  return v_id;
+end;
+$$;
+
+create or replace function public.admin_delete_score(p_token text, p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.admin_sessions
+     where token = p_token and expires_at > now()
+  ) then
+    raise exception 'unauthorised' using errcode = 'P0001';
+  end if;
+
+  delete from public.score_entries where id = p_id;
+  return found;
+end;
+$$;
+
+revoke all on function public.admin_scores(text) from public;
+revoke all on function public.admin_save_score(text, uuid, text, text, integer, text) from public;
+revoke all on function public.admin_delete_score(text, uuid) from public;
+
+grant execute on function public.admin_scores(text) to anon;
+grant execute on function public.admin_save_score(text, uuid, text, text, integer, text) to anon;
+grant execute on function public.admin_delete_score(text, uuid) to anon;

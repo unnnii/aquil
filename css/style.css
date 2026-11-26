@@ -403,14 +403,30 @@ summary:active { background: var(--color-paper-2); }
 .admin-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .admin-table .label { display: block; }
 .admin-table input[type="checkbox"] { width: auto; }
+.admin-edit,
 .admin-remove { padding: 0; border: 0; background: none; font: inherit; color: var(--color-ink-2); text-decoration: underline; text-decoration-color: var(--color-accent-deep); text-underline-offset: 4px; cursor: pointer; }
+.admin-edit:hover,
 .admin-remove:hover { color: var(--color-ink); }
+.admin-edit:active,
 .admin-remove:active { color: var(--color-accent-deep); }
 
 @media (max-width: 780px) {
   .admin-table { min-width: 40rem; }
   .admin-search-only { width: 100%; }
 }
+
+/* Scores ------------------------------------------------------------------ */
+.admin-scores { margin-top: var(--space-2xl); padding-top: var(--space-xl); border-top: var(--rule-bar) solid var(--color-rule-2); }
+.admin-scores-head { margin-bottom: var(--space-lg); }
+.admin-scores-head h2 { margin-bottom: var(--space-xs); font-size: var(--text-2xl); }
+.admin-score-form { padding: var(--space-md) var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.admin-score-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-md) var(--col-gap); align-items: end; }
+.admin-score-form .actions { margin-top: var(--space-md); }
+.admin-score-form .notice { margin: var(--space-md) 0 0; }
+.admin-score-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); }
+.admin-scores [data-score-status],
+.admin-scores [data-score-count] { margin-top: var(--space-md); }
+.admin-scores .sheet-wrap { margin-top: var(--space-sm); }
 
 /* Team member rows ---------------------------------------------------------- */
 /* The captain is a normal field; these are the rest of the squad. Built by

@@ -11,8 +11,15 @@
   var cfg = window.AQUIL_SUPABASE;
   var EVENTS = window.AQUIL_ACTIVE_EVENTS || window.AQUIL_EVENTS || [];
   var ALL_EVENTS = window.AQUIL_EVENTS || [];
+  var GROUPS = window.AQUIL_GROUPS || [];
   var LABELS = window.AQUIL_LABELS || {};
   if (!cfg) { return; }
+
+  /* Scoring offers every competition except the two old unsplit slugs. The
+     spot events belong here: they happen at the venue and still earn points. */
+  var SCORE_EVENTS = ALL_EVENTS.filter(function (event) {
+    return event.slug !== 'table-tennis' && event.slug !== 'carroms';
+  });
 
   var TOKEN_KEY = 'aquil_admin_token';
 
@@ -29,6 +36,19 @@
   var eventSelect = document.querySelector('[data-admin-event]');
   var kindSelect = document.querySelector('[data-admin-kind]');
 
+  var scoreForm = document.querySelector('[data-score-form]');
+  var scoreId = document.querySelector('[data-score-id]');
+  var scoreGroup = document.querySelector('[data-score-group]');
+  var scoreEvent = document.querySelector('[data-score-event]');
+  var scorePoints = document.querySelector('[data-score-points]');
+  var scoreNote = document.querySelector('[data-score-note]');
+  var scoreError = document.querySelector('[data-score-error]');
+  var scoreStatus = document.querySelector('[data-score-status]');
+  var scoreCount = document.querySelector('[data-score-count]');
+  var scoreTable = document.querySelector('[data-score-table]');
+  var scoreSave = document.querySelector('[data-score-save]');
+  var scoreCancel = document.querySelector('[data-score-cancel]');
+
   var state = {
     token: null,
     data: { batch: [], team: [] },
@@ -36,7 +56,10 @@
     event: '',
     q: '',
     sortKey: 'created_at',
-    sortDir: 'desc'
+    sortDir: 'desc',
+    scores: [],
+    scoresReady: false,
+    editingScore: null
   };
 
   var COLUMNS = {
@@ -192,6 +215,10 @@
     if (token && !silent) {
       rpc('admin_logout', { p_token: token }).catch(function () {});
     }
+    state.scores = [];
+    state.scoresReady = false;
+    cancelScoreEdit();
+    renderScores();
     showLogin();
   }
 
@@ -205,6 +232,7 @@
         };
         showApp();
         render();
+        return loadScores();
       })
       .catch(function (err) {
         if (err.unauthorised) {
@@ -220,6 +248,32 @@
       });
   }
 
+  function loadScores() {
+    if (scoreStatus) { scoreStatus.hidden = true; }
+    return rpc('admin_scores', { p_token: state.token })
+      .then(function (rows) {
+        state.scores = Array.isArray(rows) ? rows : [];
+        state.scoresReady = true;
+        renderScores();
+      })
+      .catch(function (err) {
+        if (err.unauthorised) {
+          signOut(true);
+          showLoginError('Your session expired. Sign in again.');
+          return;
+        }
+        state.scores = [];
+        state.scoresReady = false;
+        renderScores();
+        if (scoreStatus) {
+          scoreStatus.textContent = err.setup
+            ? 'Scores are not available yet. Run supabase/scoreboard.sql, then supabase/scores-admin.sql in the SQL editor.'
+            : 'Could not load scores. ' + (err.message || '');
+          scoreStatus.hidden = false;
+        }
+      });
+  }
+
   /* Filters ------------------------------------------------------------- */
 
   EVENTS.forEach(function (event) {
@@ -227,6 +281,20 @@
     option.value = event.slug;
     option.textContent = event.label;
     eventSelect.appendChild(option);
+  });
+
+  GROUPS.forEach(function (group) {
+    var option = document.createElement('option');
+    option.value = group.value;
+    option.textContent = group.label;
+    scoreGroup.appendChild(option);
+  });
+
+  SCORE_EVENTS.forEach(function (event) {
+    var option = document.createElement('option');
+    option.value = event.slug;
+    option.textContent = event.label;
+    scoreEvent.appendChild(option);
   });
 
   searchBox.addEventListener('input', function () {
@@ -262,6 +330,9 @@
 
   document.querySelector('[data-admin-refresh]').addEventListener('click', load);
   document.querySelector('[data-admin-logout]').addEventListener('click', function () { signOut(false); });
+
+  scoreForm.addEventListener('submit', saveScore);
+  scoreCancel.addEventListener('click', cancelScoreEdit);
 
   /* Render -------------------------------------------------------------- */
 
@@ -511,6 +582,201 @@
     table.appendChild(tbody);
   }
 
+  /* Scores -------------------------------------------------------------- */
+
+  function renderScores() {
+    if (!scoreTable) { return; }
+
+    if (scoreCount) {
+      scoreCount.textContent = state.scoresReady
+        ? state.scores.length + (state.scores.length === 1 ? ' result' : ' results')
+        : '';
+    }
+
+    var rows = state.scores.slice().sort(function (a, b) {
+      return new Date(b.updated_at || b.created_at).getTime() -
+             new Date(a.updated_at || a.created_at).getTime();
+    });
+
+    scoreTable.textContent = '';
+
+    var thead = document.createElement('thead');
+    var headRow = document.createElement('tr');
+    ['Saved', 'Group', 'Sport', 'Points', 'Note', 'Actions'].forEach(function (text, index) {
+      var th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = text;
+      if (index === 3) { th.className = 'num'; }
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    scoreTable.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+
+    if (!rows.length) {
+      var empty = document.createElement('tr');
+      var cell = document.createElement('td');
+      cell.colSpan = 6;
+      cell.className = 'hint';
+      cell.textContent = state.scoresReady
+        ? 'No scores yet. Add the first result above.'
+        : 'Scores have not loaded.';
+      empty.appendChild(cell);
+      tbody.appendChild(empty);
+    } else {
+      rows.forEach(function (row) {
+        var tr = document.createElement('tr');
+
+        [
+          formatDate(row.updated_at || row.created_at),
+          groupLabel(row.group_slug),
+          label(row.event_slug)
+        ].forEach(function (value) {
+          var td = document.createElement('td');
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
+        var points = document.createElement('td');
+        points.className = 'num';
+        points.textContent = String(row.points);
+        tr.appendChild(points);
+
+        var note = document.createElement('td');
+        note.textContent = row.note || '—';
+        tr.appendChild(note);
+
+        var actions = document.createElement('td');
+        actions.className = 'admin-score-actions';
+
+        var edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'admin-edit';
+        edit.textContent = 'Edit';
+        edit.addEventListener('click', function () { startScoreEdit(row); });
+        actions.appendChild(edit);
+
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'admin-remove';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', function () { removeScore(row); });
+        actions.appendChild(remove);
+
+        tr.appendChild(actions);
+        tbody.appendChild(tr);
+      });
+    }
+
+    scoreTable.appendChild(tbody);
+  }
+
+  function cancelScoreEdit() {
+    state.editingScore = null;
+    if (scoreForm) { scoreForm.reset(); }
+    if (scoreId) { scoreId.value = ''; }
+    if (scoreSave) { scoreSave.textContent = 'Add score'; }
+    if (scoreCancel) { scoreCancel.hidden = true; }
+    if (scoreError) {
+      scoreError.hidden = true;
+      scoreError.textContent = '';
+    }
+  }
+
+  function startScoreEdit(row) {
+    state.editingScore = row.id;
+    if (scoreId) { scoreId.value = row.id; }
+    if (scoreGroup) { scoreGroup.value = row.group_slug; }
+    if (scoreEvent) { scoreEvent.value = row.event_slug; }
+    if (scorePoints) { scorePoints.value = row.points; }
+    if (scoreNote) { scoreNote.value = row.note || ''; }
+    if (scoreSave) { scoreSave.textContent = 'Save changes'; }
+    if (scoreCancel) { scoreCancel.hidden = false; }
+    if (scoreError) { scoreError.hidden = true; }
+    if (scoreForm) {
+      scoreForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (scoreGroup) { scoreGroup.focus({ preventScroll: true }); }
+  }
+
+  function showScoreError(message) {
+    if (!scoreError) { return; }
+    scoreError.textContent = message;
+    scoreError.hidden = false;
+    scoreError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function handleScoreError(err) {
+    if (err.unauthorised) {
+      signOut(true);
+      showLoginError('Your session expired. Sign in again.');
+      return;
+    }
+    showScoreError(err.setup
+      ? 'Scores are not available yet. Run supabase/scoreboard.sql, then supabase/scores-admin.sql in the SQL editor.'
+      : (err.message || 'Could not save the score.'));
+  }
+
+  function saveScore(e) {
+    e.preventDefault();
+    if (scoreError) { scoreError.hidden = true; }
+
+    var group = scoreGroup.value;
+    var event = scoreEvent.value;
+    var raw = String(scorePoints.value || '').trim();
+    var points = Number(raw);
+
+    if (!group) { return showScoreError('Pick a group.'); }
+    if (!event) { return showScoreError('Pick a sport.'); }
+    if (!raw || !isFinite(points) || Math.round(points) !== points) {
+      return showScoreError('Points must be a whole number.');
+    }
+    if (points < -1000 || points > 1000) {
+      return showScoreError('Points must be between -1000 and 1000.');
+    }
+
+    var id = scoreId.value || null;
+    var wasEditing = !!id;
+    scoreSave.disabled = true;
+    scoreSave.textContent = wasEditing ? 'Saving…' : 'Adding…';
+
+    rpc('admin_save_score', {
+      p_token: state.token,
+      p_id: id,
+      p_group: group,
+      p_event: event,
+      p_points: points,
+      p_note: String(scoreNote.value || '').trim()
+    })
+      .then(function () {
+        cancelScoreEdit();
+        return loadScores();
+      })
+      .catch(handleScoreError)
+      .then(function () {
+        scoreSave.disabled = false;
+        if (scoreSave.textContent === 'Saving…' || scoreSave.textContent === 'Adding…') {
+          scoreSave.textContent = state.editingScore ? 'Save changes' : 'Add score';
+        }
+      });
+  }
+
+  function removeScore(row) {
+    if (!window.confirm('Delete the ' + label(row.event_slug) + ' score for ' +
+      groupLabel(row.group_slug) + '?')) {
+      return;
+    }
+
+    rpc('admin_delete_score', { p_token: state.token, p_id: row.id })
+      .then(function () {
+        if (state.editingScore === row.id) { cancelScoreEdit(); }
+        if (scoreError) { scoreError.hidden = true; }
+        return loadScores();
+      })
+      .catch(handleScoreError);
+  }
+
   function csv() {
     var rows = visibleRows();
     var columns = COLUMNS[state.kind];
@@ -566,6 +832,8 @@
   /* Boot ---------------------------------------------------------------- */
 
   try { state.token = sessionStorage.getItem(TOKEN_KEY); } catch (e) { state.token = null; }
+
+  renderScores();
 
   if (state.token) {
     load();

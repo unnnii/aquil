@@ -34,9 +34,9 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Team form | Done | `register-team.html`, posts to Supabase `team_entries` |
 | Entry storage | Live | Supabase project `rbmmhasdshbgxhjmshdk`; schema in `supabase/schema.sql` |
 | Spam and duplicates | Done | one entry per captain roll, one per captain per team event, a 120-per-5-minute insert ceiling in `entry_limits`, and delete on every console row |
-| Admin console | Done, **unlisted** | `admin.html`, username and password, per-sport views, search, CSV |
+| Admin console | Done, **unlisted** | `admin.html`, username and password, per-sport views, search, CSV, score entry |
 | Scoreboard | Done | `scoreboard.html`, eleven groups, tie-aware ranking, 30-second refresh and TV mode |
-| Score entry | **Next** | admin add/edit/delete for `score_entries` |
+| Score entry | Done | admin add/edit/delete for `score_entries`, behind `admin_scores()`, `admin_save_score()` and `admin_delete_score()` |
 | Event content | Done | the 2026 rulebook is on `rules.html`: general instructions, then each event's rules, date, time and venue |
 | Eligibility | Intra-college | students of the host college only, checked by roll number and ID |
 | Analytics | None | deliberately. No cookies, nothing loaded from third parties except the font files |
@@ -107,16 +107,17 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
     |-- register.html       Batch form: captain details, then one row per participant
     |-- register-team.html  Team form: event, captain, one row per member
     |-- scoreboard.html     Public group standings, with a full-screen TV mode
-    |-- admin.html          Unlisted organiser console: sign in, filter, CSV
+    |-- admin.html          Unlisted organiser console: sign in, entries, scores, CSV
     |-- 404.html            Not-found page
     |-- css/style.css       The whole design system. Hallmark stamp on line 1, tokens next
     |-- js/config.js        Supabase URL, key, events, courses, groups, years, labels
     |-- js/site.js          Mobile nav, ?event= preselect, footer year
     |-- js/register.js      Builds the row editors, validates, posts both forms
     |-- js/scoreboard.js    Reads public_scoreboard(), ranks the groups, TV mode
-    |-- js/admin.js         Sign in, per-sport filters, sortable table, CSV export
-    |-- supabase/schema.sql Tables, constraints, RLS, admin login functions
-    |-- supabase/scoreboard.sql One-off score table migration for the live project
+    |-- js/admin.js         Sign in, filters, CSV, and score add/edit/delete
+    |-- supabase/schema.sql Tables, constraints, RLS, admin login and scoring functions
+    |-- supabase/scoreboard.sql One-off score table and public read migration
+    |-- supabase/scores-admin.sql One-off admin scoring migration
     |-- apps-script/Code.gs Superseded Google Sheets receiver, kept as a fallback
     |-- .nojekyll           Stops GitHub Pages running Jekyll
     |-- README.md           This file
@@ -201,7 +202,7 @@ The skill's floor is binding: tokens for every colour and font, `overflow-x: cli
 4. **The group replaces specialisation.** The fest sorts batches into eleven combined groups, not by course and specialisation. Two selects would have asked people to encode a mapping they do not think in.
 5. **Team and batch stay separate tables.** A team entry has a squad and an event; a batch entry has a group and many events. Forcing both into one table would leave half the columns null and make the CHECK constraints unreadable.
 6. **Supabase, not a form service and not a server of our own.** Formspree's free tier is 50 submissions a month. Supabase gives Postgres, row level security and an API on the free tier, and the browser talks to it directly, so there is no server to keep running.
-7. **The publishable key is public.** It ships in `js/config.js`. Row level security limits anon to INSERT on the two entry tables and EXECUTE on the three admin functions, so the worst a leaked key allows is a junk row, which the constraints reject.
+7. **The publishable key is public.** It ships in `js/config.js`. Row level security limits anon to INSERT on the two entry tables and EXECUTE on the admin functions, so the worst a leaked key allows is a junk row, which the constraints reject.
 8. **Reads go through one function.** `admin_entries(token)` is SECURITY DEFINER and validates the session itself. The tables never need a SELECT policy, so there is no way to enumerate entries with the public key.
 9. **No email anywhere.** Confirmation is on screen; contact is by phone. It removes a provider, a key and a class of deliverability bugs.
 10. **Light only.** The dark theme was a second rendering of every token, kept in step by hand. It was rarely used and doubled the review surface of every visual change, so it was removed rather than maintained.
@@ -247,14 +248,18 @@ posted every group shows zero and the rank column shows a dash.
 
 The table is `score_entries`: one row per scoring result, with `group_slug`,
 `event_slug`, `points` and an optional `note`. Negative points are allowed, so a
-no-show can be recorded. `points` is capped at ±1000. Admin add and edit is the
-next change; until it ships, rows can be inserted from the Supabase SQL editor.
+no-show can be recorded. `points` is capped at ±1000. Scores are added, edited
+and deleted in the admin console; the SQL editor is only the fallback if the
+console is unavailable.
 
-**Run `supabase/scoreboard.sql` once on the live project.** `supabase/schema.sql`
-has the same table and function for a fresh install, but it is a first-install
-script and cannot add the table to the existing database. Without the migration
-the page still renders all eleven groups at zero and says no scores have been
-posted.
+**Run the migration once on the live project.** If the scoreboard migration has
+not run yet, run `supabase/scoreboard.sql`: it now creates the table, the public
+read and the admin functions in one pass. If the older scoreboard migration has
+already run, run `supabase/scores-admin.sql` to add the admin write functions.
+`supabase/schema.sql` has everything for a fresh install, but it is a
+first-install script and cannot alter the existing database. Without the
+migration the page still renders all eleven groups at zero and says no scores
+have been posted.
 
 ## Admin console
 
@@ -265,6 +270,7 @@ posted.
 - **Filters:** free-text search over names, rolls, phones, group and participant text; a sport picker; and an entry-kind switch (Batch or Team). Picking a sport that only one kind can enter switches the kind for you.
 - **Table:** sortable columns, newest first. The Participants column prints one participant per line as name, roll, class, event. The Group column prints the group label, not the slug.
 - **Delete:** every row has a Delete button. It asks for confirmation, then calls `admin_delete_entry()`, which checks the session token before deleting. Deleting is how a mistake gets fixed now, because the public form refuses a roll number that already has an entry.
+- **Scores:** the section under the entries table adds a result (group, sport, points, optional note), edits it in place, or deletes it. Saves go through `admin_save_score()`, which validates the token and the point range; the public board picks the change up on its next refresh. The sport list includes the spot events, because they still earn points, but leaves out the two old unsplit slugs.
 - **Download CSV** exports the current filter, UTF-8 with a BOM so Excel opens the en dashes and accents correctly. Participants are joined with a pipe so one row stays one row.
 
 To seed or rotate the password, run the update statement at the bottom of `supabase/schema.sql`.
@@ -277,7 +283,9 @@ Editing files on `main` is the deploy: Pages rebuilds in about 30 seconds. To co
 
 If a page looks stale it is a cache, not a failed build; check the Pages build status in the repository settings first.
 
-The scoreboard's database side is separate: run `supabase/scoreboard.sql` once on the live project. A Pages deploy does not create tables.
+The scoreboard and scoring console have a database side too: run
+`supabase/scoreboard.sql` once (or `supabase/scores-admin.sql` if the score
+table is already there). A Pages deploy does not create tables.
 
 ### Working without a clone
 
@@ -300,7 +308,7 @@ requests here.
 
 1. Open the live page at 360px and at desktop width. Nothing may scroll sideways.
 2. Submit one batch entry with three participants in different events, and one team entry at the minimum. Both should show the confirmation panel.
-3. Open `admin.html`, sign in, and check both rows, the per-sport counts, the sport filter and the CSV.
+3. Open `admin.html`, sign in, and check both rows, the per-sport counts, the sport filter and the CSV. Then add a score under **Scores**, edit its points, and delete it; each change should survive a Refresh.
 4. Open `scoreboard.html` at 360px, desktop width, and a portrait 1080×1920 window. All eleven groups must be visible, the long group names must wrap, and nothing may scroll sideways.
 5. Press TV mode (or open `scoreboard.html?tv=1`) and confirm the eleven rows fill the viewport without scrolling in both landscape and portrait.
 6. With one row in `score_entries`, refresh the board and check the total, the rank and a tie.
@@ -309,6 +317,14 @@ requests here.
 
 ## History
 
+- **2026-11-26, score entry.** The admin console now owns `score_entries`: a
+  form under the entries table adds a result, Edit loads it back into the form,
+  and Delete asks once. `admin_scores()`, `admin_save_score()` and
+  `admin_delete_score()` are SECURITY DEFINER and check the same session token,
+  so anon still has no table access. `supabase/scoreboard.sql` gained the same
+  functions for a project that has not run it; `supabase/scores-admin.sql` is
+  the add-on for one that has. Stamps moved to `?v=20261126b` for
+  `css/style.css` and `js/admin.js`.
 - **2026-11-26, scoreboard.** A new `scoreboard.html` ranks the eleven groups by
   total points, with tie handling, a 30-second refresh and a full-viewport TV
   mode for landscape and vertical screens. `js/scoreboard.js` reads
