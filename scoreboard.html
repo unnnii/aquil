@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261126c">
+<link rel="stylesheet" href="css/style.css?v=20261126d">
 <script>document.documentElement.className += ' js';</script>
 </head>
 
@@ -42,11 +42,6 @@
     <div class="wrap">
       <h1>Scoreboard</h1>
       <p class="hero-line">The race for the title. Points earned by each of the eleven groups across the 2026 competitions.</p>
-      <dl class="facts">
-        <div><dt>Groups</dt><dd>Eleven</dd></div>
-        <div><dt>Competitions</dt><dd>Nine</dd></div>
-        <div><dt>Updated</dt><dd data-scoreboard-updated>—</dd></div>
-      </dl>
       <div class="actions">
         <a class="btn btn-volt" href="register.html">Register</a>
         <a class="btn btn-line" href="rules.html">How points work</a>
@@ -57,6 +52,10 @@
   <section class="section scoreboard-section" id="standings">
     <div class="wrap">
       <div class="scoreboard-head">
+        <div class="scoreboard-brand" aria-hidden="true">
+          <span class="scoreboard-brand-school">SHC</span>
+          <span class="scoreboard-brand-name">Heartian Hustle 3.0</span>
+        </div>
         <div class="section-head">
           <h2>Standings</h2>
           <p class="lede">All eleven groups, ranked by total points. Ties share a rank.</p>
@@ -64,8 +63,8 @@
         <div class="scoreboard-tools">
           <span class="scoreboard-live" data-scoreboard-status>Loading…</span>
           <div class="scoreboard-buttons">
-            <button class="btn btn-line" type="button" data-scoreboard-refresh>Refresh</button>
-            <button class="btn btn-line" type="button" data-scoreboard-tv>TV mode</button>
+            <button class="btn btn-line btn-sm" type="button" data-scoreboard-refresh>Refresh</button>
+            <button class="btn btn-line btn-sm" type="button" data-scoreboard-tv>TV mode</button>
           </div>
         </div>
       </div>
@@ -86,7 +85,6 @@
       </div>
 
       <p class="scoreboard-meta">
-        <span data-scoreboard-updated-line>Waiting for the first result…</span>
         <span>Scores refresh automatically every 30 seconds.</span>
       </p>
     </div>

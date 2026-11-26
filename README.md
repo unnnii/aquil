@@ -235,13 +235,13 @@ posted every group shows zero and the rank column shows a dash.
   a group can have several rows in the same event. The table itself stays closed
   to anon; the function is the only public read.
 - **Refresh.** The board reloads every 30 seconds while the tab is visible,
-  pauses when hidden, and has a manual Refresh button. The last update time
-  comes from the newest row.
+  pauses when hidden, and has a small manual Refresh button.
 - **TV mode.** The button, or `?tv=1`, hides the masthead, hero and footer and
   gives the board the whole viewport. The eleven rows share the height equally,
   so the same page fills a landscape TV and a vertical 1080×1920 screen without
-  scrolling. The button also asks for fullscreen where the browser allows it;
-  Esc leaves fullscreen but keeps TV mode until the button is pressed again.
+  scrolling. A small `SHC` mark sits to the left of `Heartian Hustle 3.0` at the
+  top. The button also asks for fullscreen where the browser allows it; Esc
+  leaves fullscreen but keeps TV mode until the button is pressed again.
 - **Mobile.** The normal view is a three-column grid (rank, group, points) that
   wraps long group names and never scrolls sideways. TV mode is the only view
   that fills the height.
@@ -317,6 +317,10 @@ requests here.
 
 ## History
 
+- **2026-11-26, scoreboard trim.** Dropped the hero's Groups, Competitions and
+  Updated facts, shrank the Refresh and TV mode buttons, and added a small
+  `SHC Heartian Hustle 3.0` lockup at the top left of TV mode. CSS stamp moved
+  to `?v=20261126d`.
 - **2026-11-26, scoreboard live.** The live database got `score_entries`,
   `public_scoreboard()` and the admin scoring functions, verified with a real
   anon-key round trip. In TV mode the column header now shares the rows'

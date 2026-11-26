@@ -16,7 +16,7 @@ now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | this commit, assets at `?v=20261126c` (css), `?v=20261126b` (admin), `?v=20261126a` (config/scoreboard), `?v=20261125a` (register) and `?v=20261119i` (site) |
+| Head when this was written | this commit, assets at `?v=20261126d` (css), `?v=20261126b` (admin), `?v=20261126a` (config/scoreboard), `?v=20261125a` (register) and `?v=20261119i` (site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -202,18 +202,23 @@ move to 26–27 should drag registration with it.
     includes those functions; `scores-admin.sql` is the add-on for a project
     that already ran the earlier scoreboard migration. CSS and admin stamps
     moved to `?v=20261126b`.
-16. *(this commit)* — **scoreboard live and TV header fixed.** Ran
+16. `112e1e29` — **scoreboard live and TV header fixed.** Ran
     `supabase/scoreboard.sql` on the live project and verified add/read/edit/
     delete plus the anon lockout. In TV mode the Rank/Group/Points header now
     uses the same `8vw / 1fr / auto` grid as the rows, so the columns line up.
     CSS stamp moved to `?v=20261126c`.
+17. *(this commit)* — **scoreboard trim.** Removed the hero's Groups,
+    Competitions and Updated facts and the bottom updated line, shrank the
+    Refresh and TV mode buttons with `.btn-sm`, and added the `SHC Heartian
+    Hustle 3.0` lockup at the top left of TV mode. CSS stamp moved to
+    `?v=20261126d`.
 
 ## Gotchas
 
 - **The team form's event list is hardcoded** in `register-team.html`. A config
   flag alone will not remove an option there; it must be edited in the markup.
   The batch form's per-participant list *is* built from `AQUIL_INDIVIDUAL_EVENTS`.
-- **Version stamps.** `css/style.css` is at `?v=20261126c`; `js/admin.js` at
+- **Version stamps.** `css/style.css` is at `?v=20261126d`; `js/admin.js` at
   `?v=20261126b`; `js/config.js` and `js/scoreboard.js` at `?v=20261126a`;
   `js/register.js` at `?v=20261125a`; `js/site.js` is still `?v=20261119i`. Bump
   whenever the referenced file changes. HTML carries no stamp and is not cached
