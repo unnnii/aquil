@@ -1,10 +1,10 @@
-# Handoff — 23 Nov 2026
+# Handoff — 26 Nov 2026
 
-Written at the end of the session that moved the rulebook dates, closed
-badminton (boys) and reopened the girls' event, and sent three events to spot
-registration. `README.md` describes the site, its files and its decisions;
-`THEMES.md` describes the two palettes. This file describes **where things
-stand right now**.
+Written at the end of the session that added the public scoreboard. The
+previous session moved the rulebook dates, closed badminton (boys), reopened the
+girls' event and sent three events to spot registration. `README.md` describes
+the site, its files and its decisions; `THEMES.md` describes the two palettes.
+This file describes **where things stand right now**.
 
 ## Where things live
 
@@ -14,7 +14,7 @@ stand right now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | `41088f2f`, assets at `?v=20261123b` (config), `?v=20261125a` (register/admin) and `?v=20261119i` (css/site) |
+| Head when this was written | this commit, assets at `?v=20261126a` (css/config/scoreboard), `?v=20261125a` (register/admin) and `?v=20261119i` (site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -100,6 +100,24 @@ a tampered dropdown or a stale cached page is refused with the right wording.
 slug. A direct POST with the public key would still land. Closing it properly
 needs a trigger or a tightened anon policy in Supabase — not written yet.
 
+## Scoreboard
+
+`scoreboard.html` is in the nav and footer. It ranks the eleven groups by total
+points, with ties sharing a rank, and refreshes every 30 seconds while visible.
+TV mode is the button or `?tv=1`: it hides the site chrome and gives the eleven
+rows the full viewport, so it fits a landscape TV and a vertical 1080×1920
+screen without scrolling. The button also asks for fullscreen.
+
+The page reads `public_scoreboard()` and sums the rows by group. The table is
+`public.score_entries` (`group_slug`, `event_slug`, `points`, optional `note`).
+It is closed to anon; the `SECURITY DEFINER` function is the only public read.
+
+**The live project still needs the migration.** Run `supabase/scoreboard.sql`
+once in the Supabase SQL editor. `supabase/schema.sql` has the same block for a
+fresh install. Until it is run, the page renders all eleven groups at zero with
+a "no points posted" notice. Admin add/edit is the next change; until then rows
+can be inserted from the SQL editor.
+
 ## Dates in the rulebook
 
 All on `rules.html`, each inside its own event panel.
@@ -152,10 +170,16 @@ move to 26–27 should drag registration with it.
 11. `284e1e16` — **points tables split.** `index.html` and `events.html` list
     Table Tennis and Carroms as boys/girls pairs, same points as before.
 12. `41088f2f` — **docs.** README and this file followed the table change.
-13. *(this commit)* — **chess ranking.** A required Chess ranking box on
-    participant rows when the event is chess, stored as `ranking` in the
-    participant object, printed in the console and CSV, capped at 60 characters
-    by the validator. Stamps moved to `?v=20261125a`.
+13. **chess ranking.** A required Chess ranking box on participant rows when
+    the event is chess, stored as `ranking` in the participant object, printed
+    in the console and CSV, capped at 60 characters by the validator. Stamps
+    moved to `?v=20261125a`.
+14. *(this commit)* — **scoreboard.** New `scoreboard.html`,
+    `js/scoreboard.js` and `supabase/scoreboard.sql`; `score_entries` and
+    `public_scoreboard()` in `schema.sql`; nav/footer links on every page; CSS
+    for the ranked sheet and full-viewport TV mode. Docs corrected the stale
+    light-theme paragraph and the competitions count. Stamps moved to
+    `?v=20261126a`.
 
 ## Gotchas
 
@@ -178,6 +202,13 @@ move to 26–27 should drag registration with it.
   `sessionStorage.aquil_admin_token`, then delete the session afterwards.
 - **CSV** exports the current tab and filters only; the blob URL is revoked on a
   timer.
+- **Scoreboard migration.** The page calls `public_scoreboard()`. If the live
+  project has not run `supabase/scoreboard.sql`, the function is missing and
+  the board shows the eleven groups at zero with a "no points" notice. A 404
+  from the RPC is treated as no scores, not an error.
+- **TV mode.** `?tv=1` only adds the layout class. Fullscreen needs the button
+  gesture; Esc leaves fullscreen but keeps TV mode until the button is pressed
+  again.
 
 ## Open items
 
@@ -195,6 +226,9 @@ move to 26–27 should drag registration with it.
 7. **Mobile was only spot-checked.** If a page clips a long word, measure the
    string rather than guessing: `.hero h1` is `clamp(2.4rem, 8vw, 6rem)`.
 8. **The points table scrolls sideways** inside its own box on phones, by design.
+9. **Run `supabase/scoreboard.sql`** on the live project before scores can appear.
+10. **Admin score entry** is the next change: add, edit and delete
+    `score_entries` rows from `admin.html`.
 
 ## If something looks wrong
 
@@ -204,3 +238,5 @@ move to 26–27 should drag registration with it.
    is the usual reason.
 4. Query the database directly: `select event, count(*) from team_entries group by event;`
 5. Reproduce a submission on the live form, read the row, delete it.
+6. For the scoreboard, check `public_scoreboard()` exists and
+   `select * from score_entries;` has rows.

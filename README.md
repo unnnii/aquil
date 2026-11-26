@@ -6,7 +6,7 @@
 > two themes and how to swap them, `THEMES.md`.
 > Do not redesign from scratch and do not introduce a framework.
 
-A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi-sport tournament running **23 – 30 November 2026** across nine competitions: five individual, one double and four group.
+A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi-sport tournament running **23 – 30 November 2026** across nine competitions: five individual, one double and three group.
 
 | | |
 | --- | --- |
@@ -23,7 +23,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 
 | Area | State | Notes |
 | --- | --- | --- |
-| Page structure | Done | 7 pages plus a 404 and an unlisted admin console |
+| Page structure | Done | 8 pages plus a 404 and an unlisted admin console |
 | Event list | Done | the rulebook's events, with table tennis and carroms split into boys and girls routes. Badminton (Boys) is closed while the girls' route is open; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
 | Entry status | Live | `disabled`, `closed` and `spot` decide what each form offers, and both forms re-check the flag at submit |
 | Points table | Done | one row per entry route on `index.html` and `events.html`; table tennis and carroms print separately for boys and girls, points identical |
@@ -35,6 +35,8 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Entry storage | Live | Supabase project `rbmmhasdshbgxhjmshdk`; schema in `supabase/schema.sql` |
 | Spam and duplicates | Done | one entry per captain roll, one per captain per team event, a 120-per-5-minute insert ceiling in `entry_limits`, and delete on every console row |
 | Admin console | Done, **unlisted** | `admin.html`, username and password, per-sport views, search, CSV |
+| Scoreboard | Done | `scoreboard.html`, eleven groups, tie-aware ranking, 30-second refresh and TV mode |
+| Score entry | **Next** | admin add/edit/delete for `score_entries` |
 | Event content | Done | the 2026 rulebook is on `rules.html`: general instructions, then each event's rules, date, time and venue |
 | Eligibility | Intra-college | students of the host college only, checked by roll number and ID |
 | Analytics | None | deliberately. No cookies, nothing loaded from third parties except the font files |
@@ -101,17 +103,20 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
     |-- index.html          Hero, points table, entry
     |-- events.html         Points table, and the note that captains enter players
     |-- rules.html          The 2026 rulebook: instructions, points, rules by event, contacts
-    |-- schedule.html       Day one and day two sheets, on-the-day facts
+    |-- schedule.html       Programme stub: the dates, pending the day sheets
     |-- register.html       Batch form: captain details, then one row per participant
     |-- register-team.html  Team form: event, captain, one row per member
+    |-- scoreboard.html     Public group standings, with a full-screen TV mode
     |-- admin.html          Unlisted organiser console: sign in, filter, CSV
     |-- 404.html            Not-found page
     |-- css/style.css       The whole design system. Hallmark stamp on line 1, tokens next
     |-- js/config.js        Supabase URL, key, events, courses, groups, years, labels
     |-- js/site.js          Mobile nav, ?event= preselect, footer year
     |-- js/register.js      Builds the row editors, validates, posts both forms
+    |-- js/scoreboard.js    Reads public_scoreboard(), ranks the groups, TV mode
     |-- js/admin.js         Sign in, per-sport filters, sortable table, CSV export
     |-- supabase/schema.sql Tables, constraints, RLS, admin login functions
+    |-- supabase/scoreboard.sql One-off score table migration for the live project
     |-- apps-script/Code.gs Superseded Google Sheets receiver, kept as a fallback
     |-- .nojekyll           Stops GitHub Pages running Jekyll
     |-- README.md           This file
@@ -177,14 +182,14 @@ The list lives in two places: `AQUIL_GROUPS` in `js/config.js` and the `batch_gr
 
 ## The design system
 
-Built with the **Hallmark** skill, version 2.0.0 (https://github.com/nutlope/hallmark).
+Built with the **Hallmark** skill, version 2.0.0 (https://github.com/nutlope/hallmark), then restyled to the 2026 sponsorship deck.
 
 - **Theme:** sport, chosen by hand because Node was not available for the dealer script. The stamp records `deal: manual`.
-- **Material:** cool concrete paper (`oklch(98% 0.005 250)`), blue-black ink, Saira Condensed 800 in capitals for display, Albert Sans for body, JetBrains Mono for times. Volt `oklch(88% 0.2 120)` is the only accent and always a **fill** with ink on top, never type.
+- **Material:** indigo night (`#080d29`) with a fixed magenta-cyan-orange glow, cream text (`#fff4da`), gold hairlines (`#c9a65c`) and lime action (`#9ccb3b`). Albert Sans 800 carries display and body; JetBrains Mono carries numbers and times.
 - **Surfaces:** two rule weights, no boxed cards, no shadows. Rows and tables are separated by hairlines; a 2px bar rule opens and closes a table.
 - **Labels:** body face, one step smaller, sentence case, untracked. No eyebrows, no tracked capitals anywhere.
 - **Motion:** state only. A row lifts one paper step on hover, a link grows a deep-volt underline. No reveals, no parallax, nothing looping.
-- **Light only.** There is one rendering. `color-scheme: light` is declared on the root; there is no `data-mode` attribute, no dark token block, no `prefers-color-scheme` block and no switch. Do not reintroduce one without recording the decision here first.
+- **Dark only.** There is one rendering. `color-scheme: dark` is declared on the root; there is no `data-mode` attribute, no light token block, no `prefers-color-scheme` block and no switch. `THEMES.md` records the old light palette and how to restore it.
 
 The skill's floor is binding: tokens for every colour and font, `overflow-x: clip` on html and body, `:focus-visible` on every control, reduced-motion fallback, no invented metrics or quotes. The stamp on line 1 of the stylesheet records the theme, the deal, the critique line and any waivers. Keep it there.
 
@@ -209,6 +214,7 @@ Supabase project `rbmmhasdshbgxhjmshdk`. `supabase/schema.sql` creates:
 | --- | --- |
 | `batch_entries` | id, created_at, captain, captain_roll, batch_group, phone, participants jsonb, notes |
 | `team_entries` | id, created_at, event, team, captain, captain_roll, captain_class, captain_year, team_group, phone, members jsonb, notes. `captain_course` stays for teams entered before 18 Nov 2026 |
+| `score_entries` | id, created_at, updated_at, group_slug, event_slug, points, note. One row per scoring result; the public scoreboard sums by group |
 | `admins` | username, password_hash (bcrypt via pgcrypto) |
 | `admin_sessions` | token, username, created_at, expires_at (12 hours) |
 | `login_attempts` | username, failures, locked_until (5 failures, 15 minute lockout) |
@@ -216,6 +222,39 @@ Supabase project `rbmmhasdshbgxhjmshdk`. `supabase/schema.sql` creates:
 `participants` is an array of `{name, year, roll, event}`, where `year` is 1, 2 or 3, plus `ranking` on chess entries. Rows written before 18 Nov 2026 carry `class` instead; the validator and the console read either key. `members` is an array of `{name, course, year, roll}`. `batch_participants_valid()` checks every participant object; `team_entries_min_players` checks the squad size against the event.
 
 Both forms post straight to Supabase's REST API. There is no server of our own: the browser sends JSON to `/rest/v1/batch_entries` or `/rest/v1/team_entries` with the publishable key. anon has INSERT but not SELECT, so the request must not ask for the row back: a `Prefer: return=representation` header would need SELECT and fail with 42501. `js/register.js` sends no Prefer header and treats 201 as success.
+
+## Scoreboard
+
+`scoreboard.html` is the public standings page. It lists all eleven groups,
+ranked by total points, with ties sharing a rank. Until the first result is
+posted every group shows zero and the rank column shows a dash.
+
+- **Data.** `js/scoreboard.js` calls `public_scoreboard()`, a `SECURITY DEFINER`
+  function that returns the scoring rows. The page aggregates them by group, so
+  a group can have several rows in the same event. The table itself stays closed
+  to anon; the function is the only public read.
+- **Refresh.** The board reloads every 30 seconds while the tab is visible,
+  pauses when hidden, and has a manual Refresh button. The last update time
+  comes from the newest row.
+- **TV mode.** The button, or `?tv=1`, hides the masthead, hero and footer and
+  gives the board the whole viewport. The eleven rows share the height equally,
+  so the same page fills a landscape TV and a vertical 1080×1920 screen without
+  scrolling. The button also asks for fullscreen where the browser allows it;
+  Esc leaves fullscreen but keeps TV mode until the button is pressed again.
+- **Mobile.** The normal view is a three-column grid (rank, group, points) that
+  wraps long group names and never scrolls sideways. TV mode is the only view
+  that fills the height.
+
+The table is `score_entries`: one row per scoring result, with `group_slug`,
+`event_slug`, `points` and an optional `note`. Negative points are allowed, so a
+no-show can be recorded. `points` is capped at ±1000. Admin add and edit is the
+next change; until it ships, rows can be inserted from the Supabase SQL editor.
+
+**Run `supabase/scoreboard.sql` once on the live project.** `supabase/schema.sql`
+has the same table and function for a fresh install, but it is a first-install
+script and cannot add the table to the existing database. Without the migration
+the page still renders all eleven groups at zero and says no scores have been
+posted.
 
 ## Admin console
 
@@ -237,6 +276,8 @@ Editing files on `main` is the deploy: Pages rebuilds in about 30 seconds. To co
     curl -s https://unnnii.github.io/aquil/ | head -20
 
 If a page looks stale it is a cache, not a failed build; check the Pages build status in the repository settings first.
+
+The scoreboard's database side is separate: run `supabase/scoreboard.sql` once on the live project. A Pages deploy does not create tables.
 
 ### Working without a clone
 
@@ -260,11 +301,22 @@ requests here.
 1. Open the live page at 360px and at desktop width. Nothing may scroll sideways.
 2. Submit one batch entry with three participants in different events, and one team entry at the minimum. Both should show the confirmation panel.
 3. Open `admin.html`, sign in, and check both rows, the per-sport counts, the sport filter and the CSV.
-4. Delete the test rows: `select id, captain from public.batch_entries;` then delete by id.
-5. Confirm the entry tables are empty when handing over: `select count(*) from public.batch_entries; select count(*) from public.team_entries;`
+4. Open `scoreboard.html` at 360px, desktop width, and a portrait 1080×1920 window. All eleven groups must be visible, the long group names must wrap, and nothing may scroll sideways.
+5. Press TV mode (or open `scoreboard.html?tv=1`) and confirm the eleven rows fill the viewport without scrolling in both landscape and portrait.
+6. With one row in `score_entries`, refresh the board and check the total, the rank and a tie.
+7. Delete the test rows: `select id, captain from public.batch_entries;` then delete by id.
+8. Confirm the entry tables are empty when handing over: `select count(*) from public.batch_entries; select count(*) from public.team_entries;`
 
 ## History
 
+- **2026-11-26, scoreboard.** A new `scoreboard.html` ranks the eleven groups by
+  total points, with tie handling, a 30-second refresh and a full-viewport TV
+  mode for landscape and vertical screens. `js/scoreboard.js` reads
+  `public_scoreboard()`; `supabase/scoreboard.sql` adds `score_entries` and the
+  function to the live project. Admin add/edit is the next change. Docs: the
+  stale light-theme paragraph was corrected to the deck palette, and
+  `events.html` now counts five individual, one double and three group
+  competitions instead of eight/three/five.
 - **2026-11-25, chess ranking.** Choosing Chess on a participant row reveals a required **Chess ranking** box, stored as `ranking` inside the participant object. The console and CSV append it to the player's line. The validator caps it at 60 characters but does not require it, so a page cached before this change can still register for chess.
 - **2026-11-23, points tables split too.** `index.html` and `events.html` now print Table Tennis (Boys), Table Tennis (Girls), Carroms (Boys) and Carroms (Girls) as four rows instead of two, with the same points on each pair. Badminton still prints once, because it did before this session.
 - **2026-11-23, table tennis and carroms split by gender.** `table-tennis` became `table-tennis-boys` + `table-tennis-girls` (batch form) and `carroms` became `carroms-boys` + `carroms-girls` (team form gets two options). The old slugs stay in `js/config.js` as `disabled` entries labelled "(unsplit)", so rows collected earlier still read properly in the console and CSV. The live database was widened the same day and verified with a real anon-key insert on each new slug; a fresh install gets the same list from `supabase/schema.sql`.

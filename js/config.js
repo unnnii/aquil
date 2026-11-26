@@ -98,6 +98,11 @@ window.AQUIL_YEARS = [
   { value: '3', label: '3rd year' }
 ];
 
+/* Public scoreboard refresh interval, in milliseconds. */
+window.AQUIL_SCOREBOARD = {
+  refreshMs: 30000
+};
+
 /* Stored values to readable text, for the admin console and its CSV. */
 window.AQUIL_LABELS = {
   course: {

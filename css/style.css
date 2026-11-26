@@ -430,3 +430,78 @@ summary:active { background: var(--color-paper-2); }
 
 /* Section headings inside a form -------------------------------------------- */
 .form-head { margin: 0; font-family: var(--font-body); font-size: var(--text-md); font-weight: 500; color: var(--color-ink); }
+
+/* Scoreboard --------------------------------------------------------------- */
+/* Public standings for the eleven groups. The normal view is a ranked sheet;
+   TV mode turns the same markup into a full-viewport board for a wall screen,
+   including a vertical 1080x1920 display. */
+.scoreboard-section { padding-top: var(--space-xl); }
+.scoreboard-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-lg); }
+.scoreboard-head .section-head { margin-bottom: 0; }
+.scoreboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.scoreboard-live { display: inline-flex; align-items: center; gap: var(--space-xs); font-family: var(--font-outlier); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
+.scoreboard-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 3px rgba(156, 203, 59, 0.18); }
+.scoreboard-live[data-state="offline"]::before { background: var(--color-accent-deep); box-shadow: none; }
+.scoreboard { border-top: var(--rule-bar) solid var(--color-rule-2); border-bottom: var(--rule-bar) solid var(--color-rule-2); }
+.scoreboard-head-row,
+.scoreboard-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: var(--space-md); align-items: baseline; }
+.scoreboard-head-row { padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); }
+.scoreboard-head-row span:last-child { text-align: right; }
+.scoreboard-list { display: grid; }
+.scoreboard-row { padding: var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); transition: background-color var(--dur-micro) var(--ease-out); }
+.scoreboard-row:last-child { border-bottom: 0; }
+.scoreboard-row:hover { background: var(--color-paper-2); }
+.scoreboard-rank { font-family: var(--font-outlier); font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.scoreboard-group { min-width: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.05rem, 2.4vw, 1.6rem); line-height: 1.1; letter-spacing: var(--tracking-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.scoreboard-points { text-align: right; font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(1.3rem, 3vw, 2.2rem); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-display); white-space: nowrap; }
+.scoreboard-points-unit { margin-left: 0.3em; font-family: var(--font-body); font-size: 0.5em; font-weight: 500; letter-spacing: 0; color: var(--color-muted); text-transform: lowercase; }
+.scoreboard-row[data-place="1"] { background: rgba(156, 203, 59, 0.1); }
+.scoreboard-row[data-place="1"] .scoreboard-rank { color: var(--color-accent); }
+.scoreboard-row[data-place="2"] .scoreboard-rank,
+.scoreboard-row[data-place="3"] .scoreboard-rank { color: var(--color-rule-2); }
+.scoreboard-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); font-size: var(--text-xs); color: var(--color-muted); }
+.scoreboard-meta span:last-child { text-align: right; }
+
+@media (max-width: 600px) {
+  .scoreboard-head-row,
+  .scoreboard-row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: var(--space-sm); }
+  .scoreboard-row { padding: var(--space-sm) 0; }
+  .scoreboard-group { font-size: 1rem; }
+  .scoreboard-points { font-size: 1.3rem; }
+}
+
+/* TV mode: fill the viewport, one equal row per group. The 100dvh height and
+   the --group-count variable set by js/scoreboard.js make the same markup fit
+   a landscape TV and a vertical 1080x1920 screen without scrolling. */
+body.is-tv { overflow: hidden; }
+body.is-tv .mast,
+body.is-tv .foot,
+body.is-tv .hero,
+body.is-tv .scoreboard-head .section-head,
+body.is-tv .scoreboard-meta span:last-child,
+body.is-tv .notice { display: none !important; }
+body.is-tv main { min-height: 100vh; min-height: 100dvh; }
+body.is-tv .scoreboard-section { display: flex; min-height: 100vh; min-height: 100dvh; padding: 0; }
+body.is-tv .scoreboard-section > .wrap { display: flex; flex-direction: column; width: 100%; max-width: none; padding: 2.2vh 3vw; }
+body.is-tv .scoreboard-head { flex: 0 0 auto; margin: 0; }
+body.is-tv .scoreboard { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top-width: 0; border-bottom-width: 0; }
+body.is-tv .scoreboard-head-row { flex: 0 0 auto; padding: 0 0 1.2vh; border-bottom: 0; font-size: clamp(0.65rem, 1.2vh, 1.2rem); }
+body.is-tv .scoreboard-list { flex: 1; display: grid; grid-template-rows: repeat(var(--group-count, 11), minmax(0, 1fr)); min-height: 0; }
+body.is-tv .scoreboard-row { grid-template-columns: 8vw minmax(0, 1fr) auto; gap: 2vw; align-items: center; padding: 0 1vw; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: clamp(1rem, 2.6vw + 1.2vh, 5rem); transition: none; }
+body.is-tv .scoreboard-row:last-child { border-bottom: 0; }
+body.is-tv .scoreboard-row:hover { background: transparent; }
+body.is-tv .scoreboard-row[data-place="1"] { background: rgba(156, 203, 59, 0.1); }
+body.is-tv .scoreboard-rank { font-size: 0.55em; }
+body.is-tv .scoreboard-group { font-size: 1em; line-height: 1.02; }
+body.is-tv .scoreboard-points { font-size: 1.15em; }
+body.is-tv .scoreboard-points-unit { font-size: 0.4em; }
+body.is-tv .scoreboard-meta { flex: 0 0 auto; margin-top: 1vh; font-size: clamp(0.6rem, 1vh, 1rem); }
+body.is-tv .scoreboard-tools { position: fixed; right: 1.5vw; bottom: 1.5vh; z-index: 10; opacity: 0.35; }
+body.is-tv .scoreboard-tools:hover,
+body.is-tv .scoreboard-tools:focus-within { opacity: 1; }
+body.is-tv .scoreboard-tools .btn { padding: 6px 12px; font-size: var(--text-sm); }
+body.is-tv .scoreboard-live { display: none; }
+
+@media (max-height: 700px) {
+  body.is-tv { overflow-y: auto; }
+}
