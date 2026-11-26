@@ -52,6 +52,39 @@
     </div>
   </section>
 
+  <section class="section" id="live-standings">
+    <div class="wrap">
+      <div class="scoreboard-head">
+        <div class="section-head">
+          <h2>Live scoreboard</h2>
+          <p class="lede">The race for the title, updated as results come in.</p>
+        </div>
+        <div class="scoreboard-tools">
+          <span class="scoreboard-live" data-scoreboard-status>Loading…</span>
+          <div class="scoreboard-buttons">
+            <button class="btn btn-line btn-sm" type="button" data-scoreboard-refresh>Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="notice" data-scoreboard-notice hidden role="status"></div>
+
+      <div class="scoreboard">
+        <div class="scoreboard-head-row" aria-hidden="true">
+          <span>Rank</span>
+          <span>Group</span>
+          <span>Points</span>
+        </div>
+        <ol class="scoreboard-list" data-scoreboard-list aria-label="Group standings"></ol>
+      </div>
+
+      <p class="scoreboard-meta">
+        <span><a href="scoreboard.html">See the full scoreboard</a></span>
+        <span>Scores refresh automatically every 30 seconds.</span>
+      </p>
+    </div>
+  </section>
+
   <section class="section">
     <div class="wrap">
       <div class="section-head">
@@ -190,6 +223,8 @@
   </div>
 </footer>
 
+<script src="js/config.js?v=20261126a" defer></script>
 <script src="js/site.js?v=20261119i" defer></script>
+<script src="js/scoreboard.js?v=20261126a" defer></script>
 </body>
 </html>

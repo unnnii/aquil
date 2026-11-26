@@ -107,9 +107,11 @@ needs a trigger or a tightened anon policy in Supabase — not written yet.
 
 `scoreboard.html` is in the nav and footer. It ranks the eleven groups by total
 points, with ties sharing a rank, and refreshes every 30 seconds while visible.
-TV mode is the button or `?tv=1`: it hides the site chrome and gives the eleven
-rows the full viewport, so it fits a landscape TV and a vertical 1080×1920
-screen without scrolling. The button also asks for fullscreen.
+The home page also carries the same live list under `#live-standings`, with a
+small Refresh button and a link to the full page, but no TV mode. TV mode is the
+button or `?tv=1`: it hides the site chrome and gives the eleven rows the full
+viewport, so it fits a landscape TV and a vertical 1080×1920 screen without
+scrolling. The button also asks for fullscreen.
 
 The page reads `public_scoreboard()` and sums the rows by group. The table is
 `public.score_entries` (`group_slug`, `event_slug`, `points`, optional `note`).
@@ -208,11 +210,14 @@ move to 26–27 should drag registration with it.
     delete plus the anon lockout. In TV mode the Rank/Group/Points header now
     uses the same `8vw / 1fr / auto` grid as the rows, so the columns line up.
     CSS stamp moved to `?v=20261126c`.
-17. *(this commit)* — **scoreboard trim.** Removed the hero's Groups,
-    Competitions and Updated facts and the bottom updated line, shrank the
-    Refresh and TV mode buttons with `.btn-sm`, and added the `SHC Heartian
-    Hustle 3.0` lockup at the top left of TV mode. CSS stamp moved to
-    `?v=20261126d`.
+17. `2497425d` — **scoreboard trim.** Removed the hero's Groups, Competitions
+    and Updated facts and the bottom updated line, shrank the Refresh and TV
+    mode buttons with `.btn-sm`, and added the `SHC Heartian Hustle 3.0` lockup
+    at the top left of TV mode. CSS stamp moved to `?v=20261126d`.
+18. *(this commit)* — **home standings.** `index.html` now loads
+    `js/config.js` and `js/scoreboard.js` and renders the same live eleven-group
+    list under `#live-standings`, with a small Refresh button and a link to the
+    full scoreboard. No TV mode on the home page.
 
 ## Gotchas
 

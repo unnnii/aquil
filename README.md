@@ -36,7 +36,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Entry storage | Live | Supabase project `rbmmhasdshbgxhjmshdk`; schema in `supabase/schema.sql` |
 | Spam and duplicates | Done | one entry per captain roll, one per captain per team event, a 120-per-5-minute insert ceiling in `entry_limits`, and delete on every console row |
 | Admin console | Done, **unlisted** | `admin.html`, username and password, per-sport views, search, CSV, score entry |
-| Scoreboard | Done | `scoreboard.html`, eleven groups, tie-aware ranking, 30-second refresh and TV mode |
+| Scoreboard | Done | `scoreboard.html`, eleven groups, tie-aware ranking, 30-second refresh and TV mode; the home page carries the same live list without TV mode |
 | Score entry | Done | admin add/edit/delete for `score_entries`, behind `admin_scores()`, `admin_save_score()` and `admin_delete_score()` |
 | Event content | Done | the 2026 rulebook is on `rules.html`: general instructions, then each event's rules, date, time and venue |
 | Eligibility | Intra-college | students of the host college only, checked by roll number and ID |
@@ -229,7 +229,9 @@ Both forms post straight to Supabase's REST API. There is no server of our own: 
 
 `scoreboard.html` is the public standings page. It lists all eleven groups,
 ranked by total points, with ties sharing a rank. Until the first result is
-posted every group shows zero and the rank column shows a dash.
+posted every group shows zero and the rank column shows a dash. The home page
+(`index.html#live-standings`) renders the same live list with a Refresh button
+but no TV mode, then links to the full page.
 
 - **Data.** `js/scoreboard.js` calls `public_scoreboard()`, a `SECURITY DEFINER`
   function that returns the scoring rows. The page aggregates them by group, so
@@ -318,6 +320,10 @@ requests here.
 
 ## History
 
+- **2026-11-26, home standings.** `index.html` now carries the live eleven-group
+  list under `#live-standings`, with a small Refresh button and a link to the
+  full scoreboard. No TV mode there. It loads `js/config.js` and
+  `js/scoreboard.js` for the first time.
 - **2026-11-26, scoreboard trim.** Dropped the hero's Groups, Competitions and
   Updated facts, shrank the Refresh and TV mode buttons, and added a small
   `SHC Heartian Hustle 3.0` lockup at the top left of TV mode. CSS stamp moved
