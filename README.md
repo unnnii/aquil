@@ -11,6 +11,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | | |
 | --- | --- |
 | Live site | https://unnnii.github.io/aquil/ |
+| Mirror | https://aquilae.netlify.app/ — auto-deploys from `main`, no build step |
 | Repository | https://github.com/unnnii/aquil |
 | Stack | plain HTML, CSS, JavaScript. No framework, no build step, no bundler |
 | Fonts | Saira Condensed 800, Albert Sans 400/500, JetBrains Mono 500, served by Google Fonts |

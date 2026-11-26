@@ -13,6 +13,7 @@ now**.
 | | |
 | --- | --- |
 | Live site | https://unnnii.github.io/aquil/ |
+| Mirror | https://aquilae.netlify.app/ — also deploys from `main`; if it lags, GitHub Pages is the canonical copy |
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |

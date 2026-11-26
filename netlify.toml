@@ -1,0 +1,4 @@
+# The site is plain HTML/CSS/JS at the repository root, with no build step.
+# Netlify mirrors the GitHub Pages deployment from `main`.
+[build]
+  publish = "."
