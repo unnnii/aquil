@@ -1,10 +1,11 @@
 # Handoff — 26 Nov 2026
 
-Written at the end of the session that added the public scoreboard. The
-previous session moved the rulebook dates, closed badminton (boys), reopened the
-girls' event and sent three events to spot registration. `README.md` describes
-the site, its files and its decisions; `THEMES.md` describes the two palettes.
-This file describes **where things stand right now**.
+Written at the end of the session that added the public scoreboard and the
+console's score entry. The previous session moved the rulebook dates, closed
+badminton (boys), reopened the girls' event and sent three events to spot
+registration. `README.md` describes the site, its files and its decisions;
+`THEMES.md` describes the two palettes. This file describes **where things
+stand right now**.
 
 ## Where things live
 
