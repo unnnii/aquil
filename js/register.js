@@ -21,7 +21,27 @@
   var groups = window.AQUIL_GROUPS || [];
   var years = window.AQUIL_YEARS || [];
   var individualEvents = window.AQUIL_INDIVIDUAL_EVENTS || [];
+  var registration = window.AQUIL_REGISTRATION || { open: true };
   if (!cfg) { return; }
+
+  /* One switch closes both public forms. The database side is a separate
+     step: see supabase/registrations-closed.sql. */
+  if (!registration.open) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-register-form]'), function (form) {
+      form.hidden = true;
+      var panel = form.parentNode.querySelector('[data-registration-closed]');
+      if (panel) {
+        var detail = panel.querySelector('[data-registration-closed-message]');
+        if (detail && registration.message) { detail.textContent = registration.message; }
+        panel.hidden = false;
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        showError(form, registration.message || 'Registration is closed for now.');
+      });
+    });
+    return;
+  }
 
   var LABELS = {};
   events.forEach(function (e) { LABELS[e.slug] = e.label; });

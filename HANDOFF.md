@@ -8,6 +8,18 @@ board end to end. The earlier session moved the rulebook dates, closed badminton
 describes the two palettes. This file describes **where things stand right
 now**.
 
+## Registration is closed
+
+As of **27 November 2026** both public forms are closed. `js/config.js` has
+`window.AQUIL_REGISTRATION = { open: false, ... }`; `js/register.js` hides the
+forms and refuses a submit, and `js/site.js` stops honouring `?event=`. The
+event flags are untouched, so reopening is one boolean.
+
+The switch is UX only. For a hard stop, run `supabase/registrations-closed.sql`
+(revokes `INSERT` from `anon` on both entry tables); `registrations-open.sql`
+reverses it. The admin console and scoreboard keep working because they go
+through `SECURITY DEFINER` functions.
+
 ## Where things live
 
 | | |
@@ -17,7 +29,7 @@ now**.
 | Repo | https://github.com/unnnii/aquil, branch `main`, Pages from `/` |
 | Database | Supabase project `rbmmhasdshbgxhjmshdk` |
 | Admin console | https://unnnii.github.io/aquil/admin.html — unlisted, username `admin` |
-| Head when this was written | this commit, assets at `?v=20261126d` (css), `?v=20261126b` (admin), `?v=20261126a` (config/scoreboard), `?v=20261125a` (register) and `?v=20261119i` (site) |
+| Head when this was written | this commit, assets at `?v=20261126d` (css), `?v=20261126b` (admin), `?v=20261126a` (scoreboard), `?v=20261127a` (config, register and site) |
 
 There is still **no local clone**. Work went through the GitHub REST API only:
 `PUT /contents/{path}` for one file, and blob → tree → commit → ref for atomic
@@ -218,6 +230,13 @@ move to 26–27 should drag registration with it.
     `js/config.js` and `js/scoreboard.js` and renders the same live eleven-group
     list under `#live-standings`, with a small Refresh button and a link to the
     full scoreboard. No TV mode on the home page.
+19. *(this commit)* — **registration closed.** `js/config.js` gained
+    `AQUIL_REGISTRATION` with `open: false`; `js/register.js` hides both forms,
+    shows the closure notice and refuses a submit; `js/site.js` stops honouring
+    `?event=` while closed. The home page says registration is closed. New
+    `supabase/registrations-closed.sql` and `registrations-open.sql` are the
+    database-side lock and its reverse. Config, register and site stamps moved
+    to `?v=20261127a`.
 
 ## Gotchas
 
@@ -225,10 +244,9 @@ move to 26–27 should drag registration with it.
   flag alone will not remove an option there; it must be edited in the markup.
   The batch form's per-participant list *is* built from `AQUIL_INDIVIDUAL_EVENTS`.
 - **Version stamps.** `css/style.css` is at `?v=20261126d`; `js/admin.js` at
-  `?v=20261126b`; `js/config.js` and `js/scoreboard.js` at `?v=20261126a`;
-  `js/register.js` at `?v=20261125a`; `js/site.js` is still `?v=20261119i`. Bump
-  whenever the referenced file changes. HTML carries no stamp and is not cached
-  for long.
+  `?v=20261126b`; `js/scoreboard.js` at `?v=20261126a`; `js/config.js`,
+  `js/register.js` and `js/site.js` at `?v=20261127a`. Bump whenever the
+  referenced file changes. HTML carries no stamp and is not cached for long.
 - **Admin console side effects.** Stats and the sport picker are built from
   `AQUIL_ACTIVE_EVENTS`, so arm wrestling, throw-in and penalty shootout dropped
   out of the filter. Their existing rows still show in the unfiltered Batch

@@ -17,7 +17,7 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Fonts | Saira Condensed 800, Albert Sans 400/500, JetBrains Mono 500, served by Google Fonts |
 | Hosting | GitHub Pages, branch `main`, folder `/` |
 | Design system | Hallmark v2.0.0 structure, restyled to the 2026 deck: indigo night, gold hairlines, lime action, Playfair Display |
-| Registration | **two forms**: batch entry for the individual events, and team entry |
+| Registration | **two forms**, **closed for now** (27 Nov 2026): `AQUIL_REGISTRATION.open = false` hides both; see "Closing and reopening" |
 | Fees | **not mentioned anywhere.** The site says nothing about a price, and nothing about being free |
 
 ## Status at a glance
@@ -97,6 +97,15 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
 **Why batch captains, not individuals.** The individual events were previously self-service, one row per person ticking up to five sports. That produced duplicate people, mismatched roll numbers and no single contact for a batch. Now one captain owns the list, which matches how the college actually collects names and makes the desk check one call instead of thirty.
 
 **A participant row is one entry, not one person.** Someone playing chess and table tennis appears twice, once per event. That keeps the database flat and makes the per-sport counts in the admin console exact.
+
+## Closing and reopening registration
+
+One switch closes both public forms without touching the event flags:
+
+- **The site switch.** `window.AQUIL_REGISTRATION.open` in `js/config.js`. `false` hides both forms, shows the closure notice, refuses a submit and makes `?event=` inert. `true` restores them. The event records stay exactly as they are, so reopening needs no migration.
+- **The database lock.** The switch is UX, not a lock: the publishable key is public and a direct POST can bypass the browser. To stop that, run `supabase/registrations-closed.sql`, which revokes `INSERT` on `batch_entries` and `team_entries` from `anon`. Reopen with `supabase/registrations-open.sql`.
+- **The admin console and scoreboard are unaffected.** They use `SECURITY DEFINER` functions, not anon table access.
+- **Bump the stamps** on `js/config.js`, `js/register.js` and `js/site.js` when the switch changes.
 
 ## File map
 
@@ -320,6 +329,7 @@ requests here.
 
 ## History
 
+- **2026-11-27, registration closed.** `AQUIL_REGISTRATION.open` is `false`: both forms hide behind a closure notice, the submit guard refuses, and `site.js` stops honouring `?event=`. The event flags are unchanged. `supabase/registrations-closed.sql` is the database-side lock; `registrations-open.sql` reverses it.
 - **2026-11-26, home standings.** `index.html` now carries the live eleven-group
   list under `#live-standings`, with a small Refresh button and a link to the
   full scoreboard. No TV mode there. It loads `js/config.js` and

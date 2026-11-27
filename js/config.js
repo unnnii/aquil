@@ -11,6 +11,16 @@ window.AQUIL_SUPABASE = {
   key: 'sb_publishable_0MqgKOCfdpS2RjkFNjLWnw_gQrVZmFL'
 };
 
+/* Online registration switch ------------------------------------------------
+ * One boolean closes both public forms without touching the event flags.
+ * false hides the forms, shows the closure notice and makes ?event= inert.
+ * The database side is a separate step: see supabase/registrations-closed.sql.
+ */
+window.AQUIL_REGISTRATION = {
+  open: false,
+  message: 'Online registration is closed for now. If you have already submitted an entry, the organisers have it. Spot events are entered at the venue.'
+};
+
 /* The competitions, in site order. kind decides which table an entry goes
  * to; slug is what the forms send and what ?event= matches.
  *

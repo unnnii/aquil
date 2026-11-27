@@ -26,7 +26,8 @@
   /* The individual form builds its participant rows in js/register.js, which
      reads ?event= itself. Only the team select is handled here. */
   var chosen = (window.AQUIL_EVENT_BY_SLUG || {})[slug];
-  var usable = slug && (!chosen || !chosen.disabled);
+  var registration = window.AQUIL_REGISTRATION || { open: true };
+  var usable = registration.open && slug && (!chosen || (!chosen.disabled && !chosen.closed));
 
   if (usable) {
     var boxes = document.querySelectorAll('input[data-event-box]');
