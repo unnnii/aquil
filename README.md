@@ -17,7 +17,6 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 | Fonts | Albert Sans 400/500/700/800, JetBrains Mono 500, served by Google Fonts |
 | Hosting | GitHub Pages, branch `main`, folder `/` |
 | Design system | Hallmark v2.0.0 structure, restyled to the 2026 deck: indigo night, gold hairlines, lime action, Albert Sans |
-| Registration | **closed for now** (27 Nov 2026); see Closing and reopening |
 | Registration | **two forms**, **closed for now** (27 Nov 2026): `AQUIL_REGISTRATION.open = false` hides both; see "Closing and reopening" |
 | Fees | **not mentioned anywhere.** The site says nothing about a price, and nothing about being free |
 
@@ -60,7 +59,7 @@ The admin console and scoreboard keep working because they call
 | --- | --- | --- |
 | Page structure | Done | 8 pages plus a 404 and an unlisted admin console |
 | Event list | Done | the rulebook's events, with table tennis and carroms split into boys and girls routes. Badminton (Boys) is closed while the girls' route is open; arm wrestling, throw-in and penalty shootout are spot-registration only. The flags live in `js/config.js` |
-| Entry status | Live | `disabled`, `closed` and `spot` decide what each form offers, and both forms re-check the flag at submit |
+| Entry status | **Closed for now** | `AQUIL_REGISTRATION.open = false` hides both forms; the event flags are unchanged. See Status above |
 | Points table | Done | one row per entry route on `index.html` and `events.html`; table tennis and carroms print separately for boys and girls, points identical |
 | Design system | Done | Hallmark Sport theme, token-driven, responsive to 360px |
 | Colour modes | Done | **dark only.** No switch: the palette is the sponsorship deck's, and the glow behind every page is a fixed layer |
@@ -445,6 +444,9 @@ If you do clone, commit straight to `main`. Content edits do not go through pull
 requests here.
 
 ## Testing a change
+
+Registration is closed at the time of writing. To run steps 2 and 3, reopen the
+switch and restore the database grant first (see Closing and reopening).
 
 1. Open the live page at 360px and at desktop width. Nothing may scroll sideways.
 2. Submit one batch entry with three participants in different events, and one team entry at the minimum. Both should show the confirmation panel.
