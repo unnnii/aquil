@@ -10,15 +10,49 @@ A static, multi-page website for **Heartian Hustle 3.0**, an intra-college multi
 
 | | |
 | --- | --- |
-| Live site | https://unnnii.github.io/aquil/ |
-| Mirror | https://aquilae.netlify.app/ — auto-deploys from `main`, no build step |
+| Live site | https://unnnii.github.io/aquil/ — canonical |
+| Mirror | https://aquilae.netlify.app/ — deploys from `main`, **currently stale**; see Status below |
 | Repository | https://github.com/unnnii/aquil |
 | Stack | plain HTML, CSS, JavaScript. No framework, no build step, no bundler |
-| Fonts | Saira Condensed 800, Albert Sans 400/500, JetBrains Mono 500, served by Google Fonts |
+| Fonts | Albert Sans 400/500/700/800, JetBrains Mono 500, served by Google Fonts |
 | Hosting | GitHub Pages, branch `main`, folder `/` |
-| Design system | Hallmark v2.0.0 structure, restyled to the 2026 deck: indigo night, gold hairlines, lime action, Playfair Display |
+| Design system | Hallmark v2.0.0 structure, restyled to the 2026 deck: indigo night, gold hairlines, lime action, Albert Sans |
+| Registration | **closed for now** (27 Nov 2026); see Closing and reopening |
 | Registration | **two forms**, **closed for now** (27 Nov 2026): `AQUIL_REGISTRATION.open = false` hides both; see "Closing and reopening" |
 | Fees | **not mentioned anywhere.** The site says nothing about a price, and nothing about being free |
+
+## Status, 27 November 2026
+
+Both public entry forms are closed. This is the state at the commit that closed
+them; it is deliberately more specific than the summary table below.
+
+| Area | State |
+| --- | --- |
+| Online forms | **Closed.** `AQUIL_REGISTRATION.open = false` in `js/config.js`; both forms hide, the submit guard refuses, and `?event=` is inert. |
+| Database insert lock | **Not applied.** The publishable key is public, so a direct POST can still insert until `supabase/registrations-closed.sql` runs. |
+| GitHub Pages | Live at `2e8c5f8`; `register.html` serves the closure notice and the `?v=20261127a` stamps. |
+| Netlify mirror | **Stale at `112e1e29`.** Deploys for `2497425d`, `bfb13f71`, `fb238c5e` and `2e8c5f8` are all in `error`; the mirror still serves the old forms. Fix or disable it in Netlify. |
+| Admin console | Unaffected; it uses the `admin_*` functions. |
+| Scoreboard | Unaffected; `public_scoreboard()` is still the only public read. |
+| Spot events | Venue-only. The site cannot close the physical desk; the closure notice says they are entered at the venue. |
+| Cached pages | GitHub Pages caches for about 10 minutes, so a stale tab can still submit until the database lock runs. |
+
+**Run this now** in the Supabase SQL editor:
+
+    revoke insert on public.batch_entries from anon;
+    revoke insert on public.team_entries  from anon;
+
+Verify — this should return no rows:
+
+    select grantee, privilege_type
+      from information_schema.role_table_grants
+     where table_schema = 'public'
+       and table_name in ('batch_entries', 'team_entries')
+       and grantee = 'anon'
+       and privilege_type = 'INSERT';
+
+The admin console and scoreboard keep working because they call
+`SECURITY DEFINER` functions, which run as the owner, not as `anon`.
 
 ## Status at a glance
 
@@ -100,12 +134,98 @@ Links of the shape `register.html?event=chess` preselect the event on the first 
 
 ## Closing and reopening registration
 
-One switch closes both public forms without touching the event flags:
+Both public forms are behind one switch. It was set to `false` on 27 November
+2026, after the event had started.
 
-- **The site switch.** `window.AQUIL_REGISTRATION.open` in `js/config.js`. `false` hides both forms, shows the closure notice, refuses a submit and makes `?event=` inert. `true` restores them. The event records stay exactly as they are, so reopening needs no migration.
-- **The database lock.** The switch is UX, not a lock: the publishable key is public and a direct POST can bypass the browser. To stop that, run `supabase/registrations-closed.sql`, which revokes `INSERT` on `batch_entries` and `team_entries` from `anon`. Reopen with `supabase/registrations-open.sql`.
-- **The admin console and scoreboard are unaffected.** They use `SECURITY DEFINER` functions, not anon table access.
-- **Bump the stamps** on `js/config.js`, `js/register.js` and `js/site.js` when the switch changes.
+### The site switch
+
+`window.AQUIL_REGISTRATION` in `js/config.js`:
+
+    window.AQUIL_REGISTRATION = {
+      open: false,
+      message: 'Online registration is closed for now. ...'
+    };
+
+- `open: false` — `js/register.js` hides both forms, shows the closure notice,
+  refuses a submit, and `js/site.js` stops honouring `?event=`. The participant
+  and member row builders never run.
+- `open: true` — the old behaviour returns. The event flags are untouched.
+- Bump the `?v=` stamps on `js/config.js`, `js/register.js` and `js/site.js`
+  when you change it. The current stamps are `?v=20261127a`.
+
+### The database lock
+
+The switch is UX, not a lock. The publishable key is public and a direct POST
+can bypass the browser, and the stale Netlify mirror has the old JavaScript.
+Revoke the grant:
+
+    revoke insert on public.batch_entries from anon;
+    revoke insert on public.team_entries  from anon;
+
+Verify — this should return no rows:
+
+    select grantee, privilege_type
+      from information_schema.role_table_grants
+     where table_schema = 'public'
+       and table_name in ('batch_entries', 'team_entries')
+       and grantee = 'anon'
+       and privilege_type = 'INSERT';
+
+The admin console and scoreboard keep working because they call
+`SECURITY DEFINER` functions, which run as the owner, not as `anon`.
+
+### Reopening
+
+1. Run `supabase/registrations-open.sql` (the two `grant insert` statements).
+2. Set `AQUIL_REGISTRATION.open = true` in `js/config.js`.
+3. Bump the three stamps and commit. Pages deploys in about 30 seconds.
+4. Submit one test batch and one test team entry, then delete them in the
+   console.
+
+### What does not change
+
+- The event records, their `disabled` / `closed` / `spot` flags, the points
+  tables and the database constraints are untouched.
+- Existing entries are untouched.
+- The three spot events remain venue-only; closing the site does not close the
+  desk.
+- The admin console and scoreboard are unaffected.
+
+### Netlify mirror
+
+`aquilae.netlify.app` is the mirror. Its last successful deploy is `112e1e29`
+(26 November, 06:33 UTC). Every deploy since `2497425d` has ended in `error`,
+including the closure commit `2e8c5f8`. It is still serving the old forms, so it
+can still accept entries until the database lock runs. GitHub Pages is the
+canonical copy. Either fix the Netlify deploy or disable the mirror.
+
+## Known issues at the 27 November closure
+
+Found while auditing the repo on the day registration closed. The first group is
+worth fixing before the next event; the rest is cleanup.
+
+| # | Severity | Issue | State |
+| --- | --- | --- | --- |
+| 1 | High | `supabase/schema.sql` seeds `admin` with a placeholder password. If the live project was seeded before that was changed, the console is open to anyone who reads the public repo. | **Verify and rotate now.** Not tested. |
+| 2 | High | Five wrong passwords lock the `admin` username for 15 minutes, and the username is documented. Anyone can lock the organisers out during an event. | Open. `admin_login` refuses a correct password while locked. |
+| 3 | High | `login_attempts` grows without bound: an unknown username skips bcrypt and inserts a row on every attempt. | Open. Do not insert for unknown usernames, or rate-limit. |
+| 4 | High | Closed and spot-only events are enforced in JavaScript only. A direct POST with the publishable key can still insert `arm-wrestling`, `penalty-shootout`, `throw-in-girls` or `badminton-boys`. | Open. The database lock above stops all inserts; a per-event trigger is not written. |
+| 5 | High | `team_entries_min_players` has no case for `carroms-boys` or `carroms-girls`, so the two-player minimum is not enforced in Postgres. The client does enforce it. | Open. Add the two cases and re-run the constraint. |
+| 6 | High | `team_entries.members` is only checked as an array: empty objects, blank names, bad years and very large arrays pass a direct POST. | Open. Add a member validator and a length cap. |
+| 7 | Medium | The Netlify mirror is stale and its recent deploys error. It still serves the old forms. | See above. |
+| 8 | Medium | `?event=` ignored `disabled` but not `closed`, so a closed event could be preselected. | **Fixed** in `2e8c5f8`. |
+| 9 | Medium | The team submit guard checks `closed` but not `disabled`; a tampered page can post legacy `carroms` or `badminton` team slugs. | Open. Add `picked.disabled` to the guard. |
+| 10 | Medium | `?tv=1` on `index.html` hides the site chrome but the home page has no TV button, so there is no way out except editing the URL. | Open. Only honour `?tv=1` on `scoreboard.html`. |
+| 11 | Medium | The spot-registration notice on `register.html` is hardcoded, not derived from `AQUIL_EVENTS`. | Open. It will go stale when a flag changes. |
+| 12 | Medium | The site collects names, roll numbers and phone numbers with only a "read the rules" checkbox and no privacy or retention note. | Open. Add a short privacy note. |
+| 13 | Medium | `schedule.html` is a bare stub during a live event, although every date is on `rules.html`. | Open. Build it from the known dates or link to the rules page. |
+| 14 | Medium | `apps-script/Code.gs` is described as a fallback but still expects the pre-18-Nov payload (`full_name`, `height`, `weight`, `squad`). | Open. Mark it as historical or delete it. |
+| 15 | Low | Dead CSS: `.index`, `.index-row`, `.asks`. | Open. |
+| 16 | Low | `setStatus(text, state)` in `js/scoreboard.js` shadows the module `state`. | Open. Rename the parameter. |
+| 17 | Low | The admin sport filter is not cleared when switching Batch/Team, so it can show an empty list. | Open. |
+| 18 | Low | No tests, CI or lint config. | Open. |
+| 19 | Low | `admin_sessions` stores session tokens in plaintext. | Open. Low risk at this scale. |
+| 20 | Low | `public_scoreboard()` returns raw rows rather than aggregates. | Fine at this scale; no action. |
 
 ## File map
 
@@ -120,14 +240,16 @@ One switch closes both public forms without touching the event flags:
     |-- admin.html          Unlisted organiser console: sign in, entries, scores, CSV
     |-- 404.html            Not-found page
     |-- css/style.css       The whole design system. Hallmark stamp on line 1, tokens next
-    |-- js/config.js        Supabase URL, key, events, courses, groups, years, labels
+    |-- js/config.js        Supabase URL, key, registration switch, events, courses, groups, years, labels
     |-- js/site.js          Mobile nav, ?event= preselect, footer year
-    |-- js/register.js      Builds the row editors, validates, posts both forms
+    |-- js/register.js      Builds the row editors, validates, posts both forms, honours the closure switch
     |-- js/scoreboard.js    Reads public_scoreboard(), ranks the groups, TV mode
     |-- js/admin.js         Sign in, filters, CSV, and score add/edit/delete
     |-- supabase/schema.sql Tables, constraints, RLS, admin login and scoring functions
     |-- supabase/scoreboard.sql One-off score table and public read migration
     |-- supabase/scores-admin.sql One-off admin scoring migration
+    |-- supabase/registrations-closed.sql  Revoke anon INSERT on both entry tables
+    |-- supabase/registrations-open.sql    Restore the INSERT grant
     |-- apps-script/Code.gs Superseded Google Sheets receiver, kept as a fallback
     |-- .nojekyll           Stops GitHub Pages running Jekyll
     |-- README.md           This file
@@ -295,6 +417,12 @@ Editing files on `main` is the deploy: Pages rebuilds in about 30 seconds. To co
 
 If a page looks stale it is a cache, not a failed build; check the Pages build status in the repository settings first.
 
+The Netlify mirror is not currently deploying. Its last successful deploy is
+`112e1e29`; every deploy since `2497425d` has ended in `error`, including the
+closure commit `2e8c5f8`. GitHub Pages is canonical. Check the Netlify dashboard
+for the build error; until it is fixed or the mirror is disabled, the mirror
+serves the old forms.
+
 The scoreboard and scoring console have a database side too: run
 `supabase/scoreboard.sql` once (or `supabase/scores-admin.sql` if the score
 table is already there). A Pages deploy does not create tables.
@@ -329,7 +457,8 @@ requests here.
 
 ## History
 
-- **2026-11-27, registration closed.** `AQUIL_REGISTRATION.open` is `false`: both forms hide behind a closure notice, the submit guard refuses, and `site.js` stops honouring `?event=`. The event flags are unchanged. `supabase/registrations-closed.sql` is the database-side lock; `registrations-open.sql` reverses it.
+- **2026-11-27, registration closed.** `AQUIL_REGISTRATION.open` is `false`: both forms hide behind a closure notice, the submit guard refuses, and `site.js` stops honouring `?event=`. The event flags are unchanged. `supabase/registrations-closed.sql` is the database-side lock; `registrations-open.sql` reverses it. The README now carries the closure status, the exact SQL, the reopening steps and the audit findings.
+- **2026-11-27, mirror stale.** Netlify's last successful deploy is `112e1e29`; deploys from `2497425d` onward are in `error`. GitHub Pages is canonical. The closure commit is `2e8c5f8`.
 - **2026-11-26, home standings.** `index.html` now carries the live eleven-group
   list under `#live-standings`, with a small Refresh button and a link to the
   full scoreboard. No TV mode there. It loads `js/config.js` and
